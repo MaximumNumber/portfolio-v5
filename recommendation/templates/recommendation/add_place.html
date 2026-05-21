@@ -1,0 +1,348 @@
+{% extends "recommendation/base.html" %}
+{% block title %}إضافة مكان جديد – سياحة ذكية{% endblock %}
+
+{% block extra_css %}
+<style>
+  .add-page { max-width: 860px; margin: 40px auto; padding: 0 24px 80px; }
+
+  /* ── Heading ── */
+  .page-heading {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 36px;
+  }
+  .page-heading a {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); text-decoration: none; transition: all .2s; flex-shrink: 0;
+  }
+  .page-heading a:hover { border-color: var(--ink); color: var(--ink); }
+  .page-heading-text h1 { font-size: 26px; font-weight: 900; color: var(--ink); letter-spacing: -.5px; }
+  .page-heading-text p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Cards ── */
+  .form-card {
+    background: var(--card); border-radius: 20px;
+    border: 1px solid var(--border); padding: 32px; margin-bottom: 24px;
+  }
+  .form-card-title {
+    font-size: 13px; font-weight: 700; color: var(--accent);
+    letter-spacing: 1px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 24px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .form-card-title i { font-size: 15px; }
+
+  /* ── Fields ── */
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .field-full { grid-column: 1 / -1; }
+  .field-group { margin-bottom: 0; }
+  .field-label {
+    display: block; font-size: 12px; font-weight: 700;
+    color: var(--ink-soft); letter-spacing: .4px; margin-bottom: 7px;
+  }
+  .field-label .req { color: var(--accent); margin-right: 2px; }
+  .field-hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+  /* form-input and form-textarea come from the widgets but we define them here */
+  .form-input, .add-page input[type="text"], .add-page input[type="url"],
+  .add-page input[type="number"], .add-page select {
+    width: 100%; height: 48px;
+    border: 1.5px solid var(--border); border-radius: 12px;
+    background: var(--surface); padding: 0 16px;
+    font-family: "Tajawal", sans-serif; font-size: 14px; color: var(--ink);
+    outline: none; transition: border-color .2s, box-shadow .2s;
+    box-sizing: border-box;
+  }
+  .form-input:focus, .add-page input:focus, .add-page select:focus {
+    border-color: var(--accent); background: var(--card);
+    box-shadow: 0 0 0 4px rgba(26,107,90,.1);
+  }
+  .form-textarea, .add-page textarea {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 12px;
+    background: var(--surface); padding: 12px 16px;
+    font-family: "Tajawal", sans-serif; font-size: 14px; color: var(--ink);
+    outline: none; resize: vertical; transition: border-color .2s, box-shadow .2s;
+    box-sizing: border-box;
+  }
+  .form-textarea:focus, .add-page textarea:focus {
+    border-color: var(--accent); background: var(--card);
+    box-shadow: 0 0 0 4px rgba(26,107,90,.1);
+  }
+
+  /* ── Error ── */
+  .field-error { color: var(--danger); font-size: 12px; margin-top: 5px; font-weight: 600; }
+
+  /* ── Image preview ── */
+  .img-preview-wrap { margin-top: 12px; }
+  #imgPreview {
+    max-width: 100%; max-height: 200px; border-radius: 12px;
+    object-fit: cover; border: 1px solid var(--border);
+    display: none;
+  }
+  .img-preview-placeholder {
+    height: 100px; border: 2px dashed var(--border); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 13px; gap: 8px;
+  }
+
+  /* ── Coordinates helper ── */
+  .coords-note {
+    background: var(--accent-lt); border: 1px solid rgba(26,107,90,.2);
+    border-radius: 12px; padding: 12px 16px;
+    font-size: 13px; color: var(--accent);
+    display: flex; align-items: flex-start; gap: 10px; margin-top: 16px;
+  }
+  .coords-note i { margin-top: 2px; flex-shrink: 0; }
+
+  /* ── Submit button ── */
+  .btn-submit-place {
+    width: 100%; height: 54px;
+    background: var(--ink); color: #fff; border: none; border-radius: 14px;
+    font-family: "Tajawal", sans-serif; font-size: 16px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: background .2s, transform .15s, box-shadow .2s;
+    margin-top: 8px;
+  }
+  .btn-submit-place:hover {
+    background: var(--accent); transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(26,107,90,.3);
+  }
+
+  /* ── Alert ── */
+  .msg-item {
+    padding: 14px 18px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+  }
+  .msg-error   { background: var(--danger-lt); color: var(--danger); border: 1px solid rgba(192,57,43,.15); }
+  .msg-success { background: var(--accent-lt);  color: var(--accent); border: 1px solid rgba(26,107,90,.2);   }
+
+  @media (max-width: 640px) {
+    .field-grid { grid-template-columns: 1fr; }
+    .form-card { padding: 20px; }
+    .add-page { margin-top: 24px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="add-page">
+
+  <!-- Heading -->
+  <div class="page-heading">
+    <a href="{% url 'home' %}"><i class="fa-solid fa-chevron-right"></i></a>
+    <div class="page-heading-text">
+      <h1 data-i18n="add.ttl">إضافة مكان سياحي جديد</h1>
+      <p data-i18n="add.sub">ساهم في تعزيز قاعدة بيانات الوجهات السياحية بمشاركة أماكن لم تُضَف بعد</p>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  {% for msg in messages %}
+  <div class="msg-item {% if msg.tags == 'success' %}msg-success{% else %}msg-error{% endif %}">
+    <i class="fa-solid {% if msg.tags == 'success' %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}"></i>
+    {{ msg }}
+  </div>
+  {% endfor %}
+
+  <form method="POST" action="{% url 'add_place' %}" novalidate>
+    {% csrf_token %}
+
+    <!-- ── Basic Info ── -->
+    <div class="form-card">
+      <div class="form-card-title">
+        <i class="fa-solid fa-circle-info"></i> <span data-i18n="add.s.basic">المعلومات الأساسية</span>
+      </div>
+      <div class="field-grid">
+
+        <div class="field-group field-full">
+          <label class="field-label" for="{{ form.name.id_for_label }}">
+            <span class="req">*</span> {{ form.name.label }}
+          </label>
+          {{ form.name }}
+          {% if form.name.errors %}
+          <div class="field-error">{{ form.name.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.category.id_for_label }}">
+            <span class="req">*</span> {{ form.category.label }}
+          </label>
+          {{ form.category }}
+          {% if form.category.errors %}
+          <div class="field-error">{{ form.category.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.country.id_for_label }}">{{ form.country.label }}</label>
+          {{ form.country }}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.city.id_for_label }}">{{ form.city.label }}</label>
+          {{ form.city }}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.continent.id_for_label }}">{{ form.continent.label }}</label>
+          {{ form.continent }}
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Descriptions ── -->
+    <div class="form-card">
+      <div class="form-card-title">
+        <i class="fa-solid fa-align-right"></i> <span data-i18n="add.s.desc">الوصف</span>
+      </div>
+      <div class="field-grid">
+
+        <div class="field-group field-full">
+          <label class="field-label" for="{{ form.description_ar.id_for_label }}">
+            {{ form.description_ar.label }} <span style="color:var(--muted);font-weight:400;">(عربي)</span>
+          </label>
+          {{ form.description_ar }}
+          <p class="field-hint">اكتب وصفاً شاملاً للمكان – يُستخدم في نتائج البحث والتوصيات</p>
+        </div>
+
+        <div class="field-group field-full">
+          <label class="field-label" for="{{ form.description_en.id_for_label }}">
+            {{ form.description_en.label }} <span style="color:var(--muted);font-weight:400;">(English)</span>
+          </label>
+          {{ form.description_en }}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.interests.id_for_label }}">{{ form.interests.label }}</label>
+          {{ form.interests }}
+          <p class="field-hint">مثال: تاريخ، طبيعة، ثقافة</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.features.id_for_label }}">{{ form.features.label }}</label>
+          {{ form.features }}
+          <p class="field-hint">مثال: مواقف، مطعم، دليل سياحي</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Travel Details ── -->
+    <div class="form-card">
+      <div class="form-card-title">
+        <i class="fa-solid fa-suitcase"></i> <span data-i18n="add.s.travel">تفاصيل السفر</span>
+      </div>
+      <div class="field-grid">
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.best_visit_season.id_for_label }}">{{ form.best_visit_season.label }}</label>
+          {{ form.best_visit_season }}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.budget_range.id_for_label }}">{{ form.budget_range.label }}</label>
+          {{ form.budget_range }}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.family_friendly.id_for_label }}">{{ form.family_friendly.label }}</label>
+          {{ form.family_friendly }}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.opening_hours.id_for_label }}">{{ form.opening_hours.label }}</label>
+          {{ form.opening_hours }}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+          {{ form.phone }}
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+          {{ form.address }}
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Image ── -->
+    <div class="form-card">
+      <div class="form-card-title">
+        <i class="fa-solid fa-image"></i> <span data-i18n="add.s.image">صورة المكان</span>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="{{ form.image_url.id_for_label }}">{{ form.image_url.label }}</label>
+        {{ form.image_url }}
+        <p class="field-hint">أدخل رابط URL لصورة عالية الجودة للمكان (من Unsplash أو أي موقع صور)</p>
+        {% if form.image_url.errors %}
+        <div class="field-error">{{ form.image_url.errors.0 }}</div>
+        {% endif %}
+      </div>
+
+      <div class="img-preview-wrap">
+        <div class="img-preview-placeholder" id="imgPlaceholder">
+          <i class="fa-regular fa-image"></i> ستظهر معاينة الصورة هنا بعد إدخال الرابط
+        </div>
+        <img id="imgPreview" src="" alt="معاينة الصورة">
+      </div>
+    </div>
+
+    <!-- ── Location ── -->
+    <div class="form-card">
+      <div class="form-card-title">
+        <i class="fa-solid fa-map-pin"></i> <span data-i18n="add.s.location">الموقع الجغرافي (اختياري)</span>
+      </div>
+      <div class="field-grid">
+        <div class="field-group">
+          <label class="field-label" for="{{ form.latitude.id_for_label }}">{{ form.latitude.label }}</label>
+          {{ form.latitude }}
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="{{ form.longitude.id_for_label }}">{{ form.longitude.label }}</label>
+          {{ form.longitude }}
+        </div>
+      </div>
+      <div class="coords-note">
+        <i class="fa-solid fa-circle-info"></i>
+        <span data-i18n="add.coords.hint">للحصول على إحداثيات GPS: ابحث عن المكان في خرائط Google ← انقر بزر الماوس الأيمن ← انسخ الإحداثيات.</span>
+      </div>
+    </div>
+
+    <button type="submit" class="btn-submit-place">
+      <i class="fa-solid fa-plus"></i> <span data-i18n="add.submit">نشر المكان السياحي</span>
+    </button>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  var urlInput = document.getElementById('id_image_url');
+  var preview  = document.getElementById('imgPreview');
+  var holder   = document.getElementById('imgPlaceholder');
+  if (!urlInput) return;
+
+  function updatePreview() {
+    var url = urlInput.value.trim();
+    if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+      preview.src = url;
+      preview.onload  = function() { preview.style.display = 'block'; holder.style.display = 'none'; };
+      preview.onerror = function() { preview.style.display = 'none';  holder.style.display = 'flex'; };
+    } else {
+      preview.style.display = 'none';
+      holder.style.display  = 'flex';
+    }
+  }
+  urlInput.addEventListener('input', updatePreview);
+  updatePreview();
+})();
+</script>
+{% endblock %}

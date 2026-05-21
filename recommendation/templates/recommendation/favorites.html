@@ -1,0 +1,167 @@
+{% extends "recommendation/base.html" %}
+{% block title %}المفضلة – سياحة ذكية{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ══ HERO ══ */
+  .fav-hero {
+    height: 280px; position: relative;
+    background: url("https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop") center/cover no-repeat;
+    display: flex; align-items: flex-end;
+  }
+  .hero-grid-overlay {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px; z-index: 1;
+  }
+  .hero-gradient {
+    position: absolute; inset: 0;
+    background: linear-gradient(170deg, rgba(15,17,23,.3) 0%, rgba(232,68,90,.15) 40%, rgba(15,17,23,.88) 100%);
+    z-index: 2;
+  }
+  .hero-content { position: relative; z-index: 3; width: 100%; padding: 0 5% 40px; }
+  .hero-tag { display: inline-flex; align-items: center; gap: 6px; background: #E8445A; color: #fff; padding: 5px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; letter-spacing: .4px; margin-bottom: 12px; }
+  .hero-title { font-size: 38px; font-weight: 900; color: #fff; line-height: 1.1; letter-spacing: -1px; }
+
+  /* ══ PAGE BODY ══ */
+  .page-body { max-width: 1200px; margin: 0 auto; padding: 44px 24px 80px; }
+
+  /* ══ STATS BAR ══ */
+  .stats-bar { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 24px; display: flex; align-items: center; gap: 24px; margin-bottom: 32px; flex-wrap: wrap; }
+  .stat-chip { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .stat-chip strong { color: var(--ink); font-weight: 700; font-family: "IBM Plex Mono", monospace; }
+  .stat-chip i { color: var(--accent); }
+
+  /* ══ CARDS GRID ══ */
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+  .fav-card {
+    background: var(--card); border-radius: 20px; overflow: hidden; border: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    transition: transform .3s cubic-bezier(.175,.885,.32,1.275), border-color .2s, box-shadow .2s;
+  }
+  .fav-card:hover { transform: translateY(-6px); border-color: var(--accent); box-shadow: 0 16px 40px rgba(26,107,90,.1); }
+  .fav-img-wrap { position: relative; height: 200px; overflow: hidden; }
+  .fav-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+  .fav-card:hover .fav-img-wrap img { transform: scale(1.07); }
+  .fav-cat-badge { position: absolute; top: 12px; right: 12px; background: rgba(15,17,23,.75); backdrop-filter: blur(6px); color: #fff; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+  .fav-date-chip { position: absolute; bottom: 12px; left: 12px; background: rgba(15,17,23,.7); backdrop-filter: blur(6px); color: rgba(255,255,255,.8); padding: 4px 10px; border-radius: 99px; font-size: 10px; font-family: "IBM Plex Mono", monospace; }
+  .fav-body { padding: 20px 22px; flex-grow: 1; display: flex; flex-direction: column; }
+  .fav-name { font-size: 18px; font-weight: 900; color: var(--ink); margin-bottom: 6px; letter-spacing: -.3px; }
+  .fav-loc { font-size: 13px; color: var(--muted); margin-bottom: 16px; display: flex; align-items: center; gap: 5px; }
+  .fav-loc i { color: var(--accent); font-size: 11px; }
+  .fav-footer { margin-top: auto; display: flex; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .fav-rating { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--accent-2); font-family: "IBM Plex Mono", monospace; flex: 1; }
+  .btn-view {
+    display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px;
+    background: var(--ink); color: #fff; border-radius: 10px;
+    font-family: "Tajawal", sans-serif; font-size: 13px; font-weight: 700;
+    text-decoration: none; transition: background .2s; white-space: nowrap;
+  }
+  .btn-view:hover { background: var(--accent); color: #fff; }
+  .btn-remove {
+    display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px;
+    background: transparent; color: var(--danger); border: 1px solid rgba(192,57,43,.25);
+    border-radius: 10px; font-family: "Tajawal", sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all .2s; white-space: nowrap;
+  }
+  .btn-remove:hover { background: var(--danger-lt); border-color: rgba(192,57,43,.4); }
+
+  /* ══ EMPTY STATE ══ */
+  .empty-state { text-align: center; padding: 80px 24px; background: var(--card); border-radius: 24px; border: 1px dashed var(--border); }
+  .empty-heart { font-size: 52px; color: var(--border); margin-bottom: 20px; display: block; }
+  .empty-state h3 { font-size: 22px; font-weight: 900; color: var(--ink); margin-bottom: 10px; }
+  .empty-state p { font-size: 14px; color: var(--muted); margin-bottom: 28px; line-height: 1.8; }
+  .btn-home {
+    display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 28px;
+    background: var(--ink); color: #fff; border-radius: 14px;
+    font-family: "Tajawal", sans-serif; font-size: 15px; font-weight: 700;
+    text-decoration: none; transition: background .2s, transform .15s;
+  }
+  .btn-home:hover { background: var(--accent); color: #fff; transform: translateY(-2px); }
+
+  @media (max-width: 768px) {
+    .fav-hero { height: 240px; }
+    .hero-title { font-size: 28px; }
+    .cards-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ══ HERO ══ -->
+<div class="fav-hero">
+  <div class="hero-grid-overlay"></div>
+  <div class="hero-gradient"></div>
+  <div class="hero-content fu fu1">
+    <span class="hero-tag">
+      <i class="fa-solid fa-heart"></i> <span data-i18n="fav.ttl">الأماكن المفضلة</span>
+    </span>
+    <h1 class="hero-title" data-i18n="fav.ttl">الأماكن المفضلة</h1>
+  </div>
+</div>
+
+<!-- ══ PAGE BODY ══ -->
+<div class="page-body">
+
+  {% if favorites %}
+  <div class="stats-bar fu fu2">
+    <div class="stat-chip">
+      <i class="fa-solid fa-heart"></i>
+      <span><strong>{{ favorites|length }}</strong> مكان محفوظ</span>
+    </div>
+    <div class="stat-chip">
+      <i class="fa-solid fa-user"></i>
+      <span>{{ user.full_name }}</span>
+    </div>
+  </div>
+
+  <div class="cards-grid">
+    {% for fav in favorites %}
+    <div class="fav-card fu" style="animation-delay: {{ forloop.counter0 }}0ms;">
+      <div class="fav-img-wrap">
+        <img src="{{ fav.place.image_url|default:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=600&q=80' }}"
+             alt="{{ fav.place.name }}" loading="lazy">
+        <span class="fav-cat-badge">{{ fav.place.category }}</span>
+        <span class="fav-date-chip">{{ fav.added_date|date:"d/m/Y" }}</span>
+      </div>
+      <div class="fav-body">
+        <div class="fav-name">{{ fav.place.name }}</div>
+        <div class="fav-loc">
+          <i class="fa-solid fa-location-dot"></i>
+          {{ fav.place.city }}{% if fav.place.city and fav.place.country %}، {% endif %}{{ fav.place.country }}
+        </div>
+        <div class="fav-footer">
+          <div class="fav-rating">
+            {% if fav.place.rating %}<i class="fa-solid fa-star"></i> {{ fav.place.rating }}{% else %}<i class="fa-regular fa-star"></i> —{% endif %}
+          </div>
+          <a href="{% url 'place_detail' fav.place.id %}" class="btn-view">
+            <i class="fa-solid fa-eye"></i>
+            <span data-i18n="fav.details">التفاصيل</span>
+          </a>
+          <form method="POST" action="{% url 'remove_favorite' fav.place.id %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn-remove">
+              <i class="fa-solid fa-heart-crack"></i>
+              <span data-i18n="fav.remove">إزالة</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state fu fu2">
+    <i class="fa-regular fa-heart empty-heart"></i>
+    <h3 data-i18n="fav.empty">لا توجد أماكن محفوظة في المفضلة حالياً</h3>
+    <p>اكتشف الأماكن السياحية وأضفها إلى مفضلتك لتتمكن من العودة إليها بسهولة.</p>
+    <a href="{% url 'home' %}" class="btn-home">
+      <i class="fa-solid fa-house"></i>
+      <span data-i18n="fav.back">العودة للرئيسية</span>
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

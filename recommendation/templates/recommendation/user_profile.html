@@ -1,0 +1,215 @@
+{% extends "recommendation/base.html" %}
+{% block title %}{{ profile_user.full_name }} – سياحة ذكية{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ══ HERO ══ */
+  .hero {
+    background: var(--ink); padding: 56px 0 100px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 20% 50%, rgba(26,107,90,.25) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 80% 30%, rgba(201,125,46,.12) 0%, transparent 70%);
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .hero-inner {
+    position: relative; z-index: 2;
+    max-width: 1060px; margin: 0 auto; padding: 0 20px;
+    display: flex; align-items: center; gap: 32px; flex-wrap: wrap;
+  }
+  .avatar-ring { width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #0d4a3a); padding: 3px; flex-shrink: 0; }
+  .avatar-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid var(--ink); }
+  .hero-name { font-size: 32px; font-weight: 900; color: #fff; line-height: 1.1; letter-spacing: -.5px; }
+  .hero-sub { font-size: 14px; color: rgba(255,255,255,.45); margin-top: 6px; }
+  .hero-badges { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .badge-stat { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 8px 18px; text-align: center; backdrop-filter: blur(8px); }
+  .badge-stat-val { font-size: 22px; font-weight: 700; color: #fff; display: block; line-height: 1; }
+  .badge-stat-lbl { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 3px; display: block; }
+  .btn-back { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: rgba(255,255,255,.8); font-family: "Tajawal", sans-serif; font-size: 13px; font-weight: 500; padding: 9px 22px; border-radius: 99px; text-decoration: none; transition: all .2s; white-space: nowrap; margin-right: auto; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-back:hover { background: rgba(255,255,255,.14); color: #fff; }
+
+  /* ══ MAIN ══ */
+  .main-wrap { max-width: 1060px; margin: -44px auto 0; padding: 0 20px 80px; position: relative; z-index: 10; }
+
+  /* ══ TABS ══ */
+  .tab-bar { display: flex; gap: 4px; background: var(--card); border-radius: 16px; padding: 6px; box-shadow: 0 2px 24px rgba(15,17,23,.07); margin-bottom: 28px; border: 1px solid var(--border); }
+  .tab-btn { flex: 1; background: transparent; border: none; font-family: "Tajawal", sans-serif; font-size: 14px; font-weight: 600; color: var(--muted); padding: 10px 8px; border-radius: 10px; cursor: pointer; transition: all .22s; display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .tab-btn.active { background: var(--ink); color: #fff; box-shadow: 0 2px 12px rgba(15,17,23,.18); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ══ SECTION HEADER ══ */
+  .sec-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .sec-header h3 { font-size: 18px; font-weight: 700; color: var(--ink); }
+  .sec-pill { background: var(--accent-lt); color: var(--accent); font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+
+  /* ══ PLACE CARDS ══ */
+  .places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .place-card { background: var(--card); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; text-decoration: none; color: inherit; transition: transform .22s, box-shadow .22s; display: block; }
+  .place-card:hover { transform: translateY(-4px); box-shadow: 0 8px 48px rgba(15,17,23,.12); color: inherit; }
+  .place-card-img { width: 100%; height: 160px; object-fit: cover; display: block; }
+  .place-card-body { padding: 16px; }
+  .place-card-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .place-card-loc { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .place-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .place-card-rating { font-size: 12px; font-weight: 700; color: var(--accent-2); display: flex; align-items: center; gap: 4px; font-family: "IBM Plex Mono", monospace; }
+
+  /* ══ RATING CARDS ══ */
+  .rating-card { background: var(--card); border-radius: 16px; border: 1px solid var(--border); padding: 16px 20px; display: flex; align-items: center; gap: 16px; margin-bottom: 14px; text-decoration: none; color: inherit; transition: box-shadow .2s; }
+  .rating-card:hover { box-shadow: 0 2px 24px rgba(15,17,23,.07); }
+  .rating-card-img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+  .rating-card-info { flex: 1; min-width: 0; }
+  .rating-card-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rating-card-loc { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .stars { display: flex; gap: 3px; }
+  .star-filled { color: var(--accent-2); font-size: 14px; }
+  .star-empty  { color: #D8D6CE; font-size: 14px; }
+  .rating-badge { background: #FEF3E2; color: var(--accent-2); font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 10px; white-space: nowrap; font-family: "IBM Plex Mono", monospace; }
+
+  /* ══ EMPTY STATE ══ */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state i { font-size: 40px; opacity: .3; margin-bottom: 16px; display: block; }
+  .empty-state p { font-size: 15px; }
+
+  @media (max-width: 600px) {
+    .hero-inner { flex-direction: column; text-align: center; }
+    .btn-back { margin: 0 auto; }
+    .hero-badges { justify-content: center; }
+    .places-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-inner">
+    <div class="avatar-ring fu">
+      <img src="https://ui-avatars.com/api/?name={{ profile_user.full_name|urlencode }}&background=1A6B5A&color=fff&size=200" alt="{{ profile_user.full_name }}">
+    </div>
+    <div class="fu fu1">
+      <div class="hero-name">{{ profile_user.full_name }}</div>
+      <div class="hero-sub"><i class="fa-solid fa-calendar" style="margin-left:4px;"></i> عضو منذ {{ profile_user.account_creation_date|date:"Y" }}</div>
+      <div class="hero-badges">
+        <div class="badge-stat">
+          <span class="badge-stat-val">{{ reviews.count }}</span>
+          <span class="badge-stat-lbl">تقييم</span>
+        </div>
+        <div class="badge-stat">
+          <span class="badge-stat-val">{{ added_places.count }}</span>
+          <span class="badge-stat-lbl">مكان أضافه</span>
+        </div>
+      </div>
+    </div>
+    <a href="javascript:history.back()" class="btn-back fu fu2">
+      <i class="fa-solid fa-chevron-right"></i> رجوع
+    </a>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main-wrap">
+
+  <div class="tab-bar fu fu3">
+    <button class="tab-btn active" onclick="switchTab('places', this)">
+      <i class="fa-solid fa-map-location-dot"></i> الأماكن المضافة
+    </button>
+    <button class="tab-btn" onclick="switchTab('reviews', this)">
+      <i class="fa-solid fa-star"></i> التقييمات
+    </button>
+  </div>
+
+  <!-- ══ TAB: ADDED PLACES ══ -->
+  <div class="tab-panel active" id="tab-places">
+    <div class="sec-header">
+      <h3>الأماكن التي أضافها {{ profile_user.full_name }}</h3>
+      <span class="sec-pill">{{ added_places.count }}</span>
+    </div>
+    <div class="places-grid">
+      {% for place in added_places %}
+      <a href="{% url 'place_detail' place.id %}" class="place-card">
+        <img class="place-card-img"
+             src="{{ place.image_url|default:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=600&q=80' }}"
+             alt="{{ place.name }}">
+        <div class="place-card-body">
+          <div class="place-card-name">{{ place.name }}</div>
+          <div class="place-card-loc">
+            <i class="fa-solid fa-location-dot" style="color:var(--accent);font-size:10px;"></i>
+            {{ place.city }}{% if place.city and place.country %}، {% endif %}{{ place.country }}
+          </div>
+          <div class="place-card-footer">
+            <div class="place-card-rating">
+              <i class="fa-solid fa-star"></i>
+              {% if place.rating %}{{ place.rating }}{% else %}—{% endif %}
+            </div>
+            <span style="font-size:11px;color:var(--muted);">{{ place.date_added|date:"d/m/Y" }}</span>
+          </div>
+        </div>
+      </a>
+      {% empty %}
+      <div class="empty-state" style="grid-column:1/-1">
+        <i class="fa-solid fa-map-location-dot"></i>
+        <p>لم يُضف {{ profile_user.full_name }} أي أماكن بعد.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ══ TAB: REVIEWS ══ -->
+  <div class="tab-panel" id="tab-reviews">
+    <div class="sec-header">
+      <h3>تقييمات {{ profile_user.full_name }}</h3>
+      <span class="sec-pill">{{ reviews.count }}</span>
+    </div>
+    {% for review in reviews %}
+    <a href="{% url 'place_detail' review.place.id %}" class="rating-card">
+      <img class="rating-card-img"
+           src="{{ review.place.image_url|default:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=200&q=80' }}"
+           alt="{{ review.place.name }}">
+      <div class="rating-card-info">
+        <div class="rating-card-name">{{ review.place.name }}</div>
+        <div class="rating-card-loc"><i class="fa-solid fa-location-dot" style="color:var(--accent);margin-inline-end:4px;font-size:10px;"></i>{{ review.place.city }}{% if review.place.city and review.place.country %}، {% endif %}{{ review.place.country }}</div>
+        <div class="stars">
+          {% for i in "12345" %}
+            {% if forloop.counter <= review.rating %}<i class="fa-solid fa-star star-filled"></i>
+            {% else %}<i class="fa-regular fa-star star-empty"></i>{% endif %}
+          {% endfor %}
+        </div>
+        {% if review.comment %}
+        <p style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.6;">{{ review.comment|truncatechars:100 }}</p>
+        {% endif %}
+      </div>
+      <div style="text-align:left;">
+        <div class="rating-badge">{{ review.rating }} / 5</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px;text-align:center;font-family:'IBM Plex Mono',monospace;">{{ review.review_date|date:"d/m/Y" }}</div>
+      </div>
+    </a>
+    {% empty %}
+    <div class="empty-state">
+      <i class="fa-regular fa-star"></i>
+      <p>لم يُقيّم {{ profile_user.full_name }} أي أماكن بعد.</p>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+{% endblock %}

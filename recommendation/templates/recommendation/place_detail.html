@@ -1,0 +1,1259 @@
+{% extends "recommendation/base.html" %}
+{% block title %}{{ place.name }} – سياحة ذكية{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ══ HERO ══ */
+  .place-hero {
+    height: 520px; position: relative;
+    background: url("{{ place.image_url|default:'https://images.unsplash.com/photo-1507525428034-b723cf961d3e' }}") center/cover no-repeat;
+    display: flex; align-items: flex-end;
+  }
+  .hero-grid-overlay {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px; z-index: 1;
+  }
+  .hero-gradient {
+    position: absolute; inset: 0;
+    background: linear-gradient(170deg, rgba(15,17,23,.3) 0%, rgba(26,107,90,.25) 50%, rgba(15,17,23,.9) 100%);
+    z-index: 2;
+  }
+  .hero-content { position: relative; z-index: 3; width: 100%; padding: 0 5% 48px; }
+  .category-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent); color: #fff; padding: 5px 14px; border-radius: 99px;
+    font-size: 12px; font-weight: 700; letter-spacing: .4px; margin-bottom: 14px;
+  }
+  .hero-title { font-size: 48px; font-weight: 900; color: #fff; line-height: 1.05; letter-spacing: -1.5px; margin-bottom: 10px; }
+  .hero-location { font-size: 15px; color: rgba(255,255,255,.6); display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
+  .hero-location i { color: var(--accent); }
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-hero {
+    height: 46px; padding: 0 24px; border-radius: 12px;
+    font-family: "Tajawal", sans-serif; font-size: 14px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 9px; border: none; text-decoration: none;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .btn-hero:hover { transform: translateY(-2px); }
+  .btn-fav { background: rgba(255,255,255,.15); color: #fff; border: 1.5px solid rgba(255,255,255,.3); backdrop-filter: blur(8px); }
+  .btn-fav:hover { background: rgba(255,255,255,.25); color: #fff; }
+  .btn-fav.favorited { background: #E8445A; color: #fff; border-color: transparent; box-shadow: 0 4px 20px rgba(232,68,90,.35); }
+  .btn-fav.favorited:hover { box-shadow: 0 8px 28px rgba(232,68,90,.45); color: #fff; }
+  .btn-share { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); }
+  .btn-share:hover { background: rgba(255,255,255,.2); color: #fff; }
+
+  /* ══ LAYOUT ══ */
+  .page-body { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
+  .content-grid { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; }
+
+  /* ══ CARDS ══ */
+  .card-block { background: var(--card); border-radius: 20px; padding: 32px; border: 1px solid var(--border); margin-bottom: 24px; }
+  .card-block:last-child { margin-bottom: 0; }
+  .section-label {
+    font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 1.2px; text-transform: uppercase;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .section-title { font-size: 20px; font-weight: 900; color: var(--ink); letter-spacing: -.4px; margin-bottom: 20px; }
+  .place-description { font-size: 15px; color: var(--ink-soft); line-height: 2; text-align: justify; }
+
+  /* ══ INFO GRID ══ */
+  .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+  @media (max-width: 480px) { .info-grid { grid-template-columns: repeat(2, 1fr); } }
+  .info-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px 16px; text-align: center; transition: border-color .2s, transform .2s;
+  }
+  .info-item:hover { border-color: var(--accent); transform: translateY(-3px); }
+  .info-item i { font-size: 22px; color: var(--accent); margin-bottom: 10px; display: block; }
+  .info-label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 5px; letter-spacing: .3px; }
+  .info-value { font-size: 16px; font-weight: 700; color: var(--ink); font-family: "IBM Plex Mono", monospace; }
+
+  /* ══ RATING FORM ══ */
+  .rating-box { background: var(--accent-lt); border: 1px solid rgba(26,107,90,.15); border-radius: 16px; padding: 28px; text-align: center; }
+  .rating-box p { font-size: 14px; font-weight: 600; color: var(--ink-soft); margin-bottom: 16px; }
+  .star-rating { display: flex; justify-content: center; gap: 6px; margin-bottom: 20px; direction: ltr; }
+  .star-rating i { font-size: 30px; color: var(--border); cursor: pointer; transition: color .15s, transform .15s; }
+  .star-rating i:hover, .star-rating i.active { color: var(--accent-2); transform: scale(1.2); }
+  .rating-textarea {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 12px; background: var(--card);
+    font-family: "Tajawal", sans-serif; font-size: 14px; color: var(--ink);
+    padding: 12px 16px; outline: none; resize: none; transition: border-color .2s, box-shadow .2s; margin-bottom: 16px;
+  }
+  .rating-textarea::placeholder { color: #B8B5AC; }
+  .rating-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(26,107,90,.1); }
+  .btn-submit {
+    width: 100%; height: 48px; background: var(--ink); color: #fff; border: none; border-radius: 12px;
+    font-family: "Tajawal", sans-serif; font-size: 15px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .2s, transform .15s, box-shadow .2s;
+  }
+  .btn-submit:hover { background: var(--accent); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(26,107,90,.3); }
+  .btn-submit:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+  /* ══ LOCK BOX ══ */
+  .lock-box { background: var(--surface); border: 1px dashed var(--border); border-radius: 16px; padding: 36px 24px; text-align: center; }
+  .lock-box i { font-size: 32px; color: var(--border); margin-bottom: 14px; display: block; }
+  .lock-box p { font-size: 14px; color: var(--muted); margin-bottom: 18px; line-height: 1.7; }
+  .btn-login-link {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 24px;
+    background: var(--ink); color: #fff; border-radius: 12px; font-family: "Tajawal", sans-serif;
+    font-size: 14px; font-weight: 700; text-decoration: none; transition: background .2s;
+  }
+  .btn-login-link:hover { background: var(--accent); color: #fff; }
+
+  /* ══ SIDEBAR ══ */
+  .sidebar-card { background: var(--card); border-radius: 20px; padding: 24px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .sidebar-card:last-child { margin-bottom: 0; }
+  .sidebar-title { font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: .2px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .sidebar-title i { color: var(--accent); }
+  .map-frame { border-radius: 14px; overflow: hidden; height: 240px; }
+  .map-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .quick-stats { display: flex; flex-direction: column; gap: 12px; }
+  .stat-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); }
+  .stat-row-left { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .stat-row-left i { color: var(--accent); width: 16px; text-align: center; }
+  .stat-row-val { font-size: 13px; font-weight: 700; color: var(--ink); font-family: "IBM Plex Mono", monospace; }
+
+  /* ══ RECOMMENDATIONS ══ */
+  .rec-section { margin-top: 40px; }
+  .rec-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 24px; }
+  .rec-header h3 { font-size: 22px; font-weight: 900; color: var(--ink); letter-spacing: -.5px; }
+  .rec-header p { font-size: 13px; color: var(--muted); }
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+  .rec-card {
+    background: var(--card); border-radius: 18px; overflow: hidden; border: 1px solid var(--border);
+    text-decoration: none; display: flex; flex-direction: column;
+    transition: transform .3s cubic-bezier(.175,.885,.32,1.275), border-color .2s, box-shadow .2s;
+  }
+  .rec-card:hover { transform: translateY(-8px); border-color: var(--accent); box-shadow: 0 16px 40px rgba(26,107,90,.12); }
+  .rec-img-wrap { position: relative; height: 180px; overflow: hidden; }
+  .rec-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+  .rec-card:hover .rec-img-wrap img { transform: scale(1.07); }
+  .rec-cat-badge { position: absolute; top: 12px; right: 12px; background: rgba(15,17,23,.75); backdrop-filter: blur(6px); color: #fff; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+  .rec-body { padding: 18px 20px; flex-grow: 1; display: flex; flex-direction: column; }
+  .rec-name { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 6px; letter-spacing: -.2px; }
+  .rec-loc { font-size: 13px; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 5px; }
+  .rec-loc i { color: var(--accent); font-size: 11px; }
+  .rec-footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border); }
+  .rec-rating { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--accent-2); font-family: "IBM Plex Mono", monospace; }
+  .rec-cta { font-size: 12px; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 4px; }
+
+  /* ══ COMMENTS SECTION ══ */
+  .comments-section { margin-top: 36px; }
+  .comments-hdr { display: flex; align-items: baseline; gap: 12px; margin-bottom: 24px; }
+  .comments-hdr h3 { font-size: 22px; font-weight: 900; color: var(--ink); letter-spacing: -.5px; }
+  .comments-count { background: var(--accent-lt); color: var(--accent); font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+  .reviews-list { display: flex; flex-direction: column; gap: 20px; }
+  .review-card { background: var(--card); border-radius: 18px; border: 1px solid var(--border); padding: 24px; transition: border-color .2s; }
+  .review-card:hover { border-color: rgba(26,107,90,.2); }
+  .review-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+  .review-avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+  .review-meta { flex: 1; min-width: 0; }
+  .review-author { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .review-date { font-size: 12px; color: var(--muted); margin: 2px 0 6px; font-family: "IBM Plex Mono", monospace; }
+  .review-stars { display: flex; align-items: center; gap: 2px; }
+  .review-owner-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn-action { height: 32px; padding: 0 12px; border-radius: 8px; border: none; font-family: "Tajawal", sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all .2s; }
+  .btn-edit-rev { background: var(--accent-lt); color: var(--accent); }
+  .btn-edit-rev:hover { background: var(--accent); color: #fff; }
+  .btn-del-rev { background: var(--danger-lt); color: var(--danger); }
+  .btn-del-rev:hover { background: var(--danger); color: #fff; }
+  .review-text { font-size: 14px; color: var(--ink-soft); line-height: 1.9; margin-bottom: 14px; }
+  .review-actions { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .btn-like { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; background: transparent; border: 1px solid var(--border); border-radius: 10px; font-family: "Tajawal", sans-serif; font-size: 13px; color: var(--muted); cursor: pointer; transition: all .2s; }
+  .btn-like:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-like.liked { background: var(--accent-lt); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .btn-like:disabled { opacity: .7; cursor: default; }
+  .btn-reply-toggle { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; background: transparent; border: 1px solid var(--border); border-radius: 10px; font-family: "Tajawal", sans-serif; font-size: 13px; color: var(--muted); cursor: pointer; transition: all .2s; }
+  .btn-reply-toggle:hover { border-color: var(--ink); color: var(--ink); }
+  .like-count-display { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .replies-list { margin-top: 16px; padding: 16px 16px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; border-right: 3px solid var(--border); }
+  .reply-item { display: flex; gap: 10px; }
+  .reply-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+  .reply-body { flex: 1; background: var(--surface); border-radius: 12px; padding: 10px 14px; }
+  .reply-header-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
+  .reply-author { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .reply-date { font-size: 11px; color: var(--muted); font-family: "IBM Plex Mono", monospace; }
+  .btn-mini-action { background: transparent; border: none; cursor: pointer; font-size: 11px; color: var(--muted); padding: 2px 5px; border-radius: 4px; transition: all .15s; }
+  .btn-mini-action:hover { color: var(--accent); background: var(--accent-lt); }
+  .btn-mini-danger:hover { color: var(--danger) !important; background: var(--danger-lt) !important; }
+  .reply-text { font-size: 13px; color: var(--ink-soft); line-height: 1.7; }
+  .reply-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .reply-textarea, .edit-textarea { width: 100%; border: 1.5px solid var(--border); border-radius: 10px; background: var(--card); font-family: "Tajawal", sans-serif; font-size: 13px; color: var(--ink); padding: 10px 14px; outline: none; resize: none; transition: border-color .2s; box-sizing: border-box; }
+  .reply-textarea:focus, .edit-textarea:focus { border-color: var(--accent); }
+  .review-edit-form { background: var(--surface); border-radius: 12px; padding: 16px; margin: 0 0 14px; }
+  .edit-stars-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .edit-star { font-size: 24px; cursor: pointer; transition: color .15s, transform .1s; }
+  .edit-star:hover { transform: scale(1.15); }
+  .reply-edit-form { margin-top: 8px; }
+  .btn-save-edit { height: 34px; padding: 0 16px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-family: "Tajawal", sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background .2s; }
+  .btn-save-edit:hover { background: #155a4b; }
+  .btn-cancel-edit { height: 34px; padding: 0 12px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; font-family: "Tajawal", sans-serif; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all .2s; }
+  .btn-cancel-edit:hover { border-color: var(--ink); color: var(--ink); }
+  .no-reviews { text-align: center; padding: 48px 24px; background: var(--card); border-radius: 18px; border: 1px dashed var(--border); color: var(--muted); }
+  .no-reviews i { font-size: 36px; color: var(--border); margin-bottom: 14px; display: block; }
+  .no-reviews p { font-size: 14px; margin-bottom: 16px; }
+
+  @media (max-width: 992px) { .content-grid { grid-template-columns: 1fr; } .hero-title { font-size: 36px; } }
+  @media (max-width: 768px) {
+    .place-hero { height: 420px; }
+    .hero-title { font-size: 28px; letter-spacing: -.5px; }
+    .info-grid { grid-template-columns: 1fr 1fr; }
+    .card-block { padding: 22px; }
+  }
+  @media (max-width: 480px) {
+    .hero-actions { flex-direction: column; }
+    .btn-hero { width: 100%; justify-content: center; }
+  }
+
+  /* ══ DELETE CONFIRMATION MODAL ══ */
+  .del-modal-overlay {
+    position: fixed; inset: 0; z-index: 9998;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(15,17,23,.65); backdrop-filter: blur(6px);
+    opacity: 0; visibility: hidden;
+    transition: opacity .25s, visibility .25s;
+  }
+  .del-modal-overlay.open { opacity: 1; visibility: visible; }
+  .del-modal-box {
+    background: var(--card); border-radius: 24px; padding: 40px 36px;
+    max-width: 440px; width: 92%; text-align: center;
+    box-shadow: 0 32px 80px rgba(15,17,23,.35);
+    transform: scale(.88) translateY(24px);
+    transition: transform .3s cubic-bezier(.175,.885,.32,1.275);
+  }
+  .del-modal-overlay.open .del-modal-box { transform: scale(1) translateY(0); }
+  .del-modal-icon {
+    width: 76px; height: 76px; border-radius: 50%;
+    background: var(--danger-lt); margin: 0 auto 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; color: var(--danger);
+  }
+  .del-modal-title { font-size: 22px; font-weight: 900; color: var(--ink); margin-bottom: 10px; }
+  .del-modal-body  { font-size: 14px; color: var(--muted); line-height: 1.75; margin-bottom: 30px; }
+  .del-modal-actions { display: flex; gap: 12px; justify-content: center; flex-direction: row-reverse; }
+  .del-btn-confirm {
+    flex: 1; height: 48px; background: var(--danger); color: #fff; border: none;
+    border-radius: 12px; font-family: "Tajawal", sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .2s, transform .15s, box-shadow .2s;
+  }
+  .del-btn-confirm:hover { background: #a93226; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(192,57,43,.3); }
+  .del-btn-cancel {
+    flex: 1; height: 48px; background: transparent; color: var(--muted);
+    border: 1.5px solid var(--border); border-radius: 12px;
+    font-family: "Tajawal", sans-serif; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: all .2s;
+  }
+  .del-btn-cancel:hover { border-color: var(--ink-soft); color: var(--ink); background: var(--surface); }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ══ HERO ══ -->
+<div class="place-hero">
+  <div class="hero-grid-overlay"></div>
+  <div class="hero-gradient"></div>
+  <div class="hero-content">
+    <span class="category-badge">
+      <i class="fa-solid fa-tag"></i> {{ place.category }}
+    </span>
+    <h1 class="hero-title">{{ place.name }}</h1>
+    <p class="hero-location">
+      <i class="fa-solid fa-location-dot"></i>
+      {{ place.city }}{% if place.city and place.country %}، {% endif %}{{ place.country }}
+    </p>
+    <div class="hero-actions">
+      {% if user.is_authenticated %}
+      <button id="favBtn" class="btn-hero btn-fav {% if is_favorited %}favorited{% endif %}" onclick="toggleFavorite()">
+        <i id="favIcon" class="{% if is_favorited %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i>
+        <span id="favText" data-i18n="{% if is_favorited %}place.remove_fav{% else %}place.add_fav{% endif %}">{% if is_favorited %}إزالة من المفضلة{% else %}أضف للمفضلة{% endif %}</span>
+      </button>
+      {% else %}
+      <a href="{% url 'login' %}" class="btn-hero btn-fav">
+        <i class="fa-regular fa-heart"></i>
+        <span data-i18n="place.add_fav">أضف للمفضلة</span>
+      </a>
+      {% endif %}
+      <button class="btn-hero btn-share" onclick="sharePlace()">
+        <i class="fa-solid fa-share-nodes"></i> <span data-i18n="place.share">مشاركة الوجهة</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE BODY ══ -->
+<div class="page-body">
+
+  <div class="content-grid">
+
+    <!-- ══ LEFT COLUMN ══ -->
+    <div>
+
+      <!-- Description -->
+      <div class="card-block fu fu1">
+        <div class="section-label"><i class="fa-solid fa-circle-info"></i> <span data-i18n="place.about">اكتشف المكان</span></div>
+
+        {% with desc_ar=place.description_ar|default:place.semantic_description_ar desc_en=place.description_en|default:place.semantic_description %}
+        {% if desc_ar %}
+        <p class="place-description bi-ar">{{ desc_ar }}</p>
+        {% endif %}
+        {% if desc_en %}
+        <p class="place-description bi-en"{% if desc_ar %} style="display:none;"{% endif %}>{{ desc_en }}</p>
+        {% endif %}
+        {% if not desc_ar and not desc_en %}
+        <p class="place-description" style="color:var(--muted);font-style:italic;">لا يوجد وصف متاح لهذا المكان بعد.</p>
+        {% endif %}
+        {% endwith %}
+
+        {% if place.added_by %}
+        <div style="display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 16px;background:var(--surface);border-radius:12px;border:1px solid var(--border);">
+          <img src="https://ui-avatars.com/api/?name={{ place.added_by.full_name|urlencode }}&background=1A6B5A&color=fff&size=60"
+               style="width:36px;height:36px;border-radius:50%;object-fit:cover;" alt="{{ place.added_by.full_name }}">
+          <div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:2px;" data-i18n="place.added_by_lbl">أضافه</div>
+            <a href="{% url 'user_profile' place.added_by.id %}"
+               style="font-size:14px;font-weight:700;color:var(--accent);text-decoration:none;">{{ place.added_by.full_name }}</a>
+          </div>
+          <div style="margin-inline-start:auto;font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;">{{ place.date_added|date:"d/m/Y" }}</div>
+        </div>
+        {% endif %}
+
+        <div class="info-grid">
+          <div class="info-item">
+            <i class="fa-solid fa-star-half-stroke"></i>
+            <span class="info-label" data-i18n="place.i.rating">التقييم العام</span>
+            <span class="info-value" id="placeRatingDisplay">{% if place.rating %}{{ place.rating }} / 5{% else %}—{% endif %}</span>
+          </div>
+          <div class="info-item">
+            <i class="fa-solid fa-cloud-sun"></i>
+            <span class="info-label" data-i18n="place.i.weather">حالة الطقس</span>
+            <span class="info-value">{% if weather %}{{ weather.temperature }}°C{% else %}—{% endif %}</span>
+          </div>
+          <div class="info-item">
+            <i class="fa-solid fa-calendar-check"></i>
+            <span class="info-label" data-i18n="place.i.time">أفضل وقت</span>
+            <span class="info-value">{{ place.best_visit_season|default:"—" }}</span>
+          </div>
+          <div class="info-item">
+            <i class="fa-solid fa-wallet"></i>
+            <span class="info-label" data-i18n="place.i.budget">الميزانية</span>
+            <span class="info-value">{{ place.budget_range|default:"—" }}</span>
+          </div>
+          <div class="info-item">
+            <i class="fa-solid fa-people-roof"></i>
+            <span class="info-label" data-i18n="place.i.family">عائلي</span>
+            <span class="info-value">{{ place.family_friendly|default:"—" }}</span>
+          </div>
+          <div class="info-item">
+            <i class="fa-solid fa-eye"></i>
+            <span class="info-label" data-i18n="place.i.visits">عدد الزيارات</span>
+            <span class="info-value">{{ place.visit_count }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rating -->
+      <div class="card-block fu fu2">
+        <div class="section-label"><i class="fa-solid fa-comment-dots"></i> <span data-i18n="place.review">رأيك يهمنا</span></div>
+
+        {% if user.is_authenticated %}
+        <div class="rating-box">
+          <p>
+            {% if user_rating %}قيّمت {{ place.name }} من قبل — يمكنك تعديل تقييمك:
+            {% else %}كيف كانت تجربتك في {{ place.name }}؟{% endif %}
+          </p>
+          <form action="{% url 'rate_place' place.id %}" method="POST" id="ratingForm">
+            {% csrf_token %}
+            <div class="star-rating" id="starRating" data-saved-rating="{{ user_rating.rating|default:0 }}">
+              <i class="fa-regular fa-star" data-value="1"></i>
+              <i class="fa-regular fa-star" data-value="2"></i>
+              <i class="fa-regular fa-star" data-value="3"></i>
+              <i class="fa-regular fa-star" data-value="4"></i>
+              <i class="fa-regular fa-star" data-value="5"></i>
+            </div>
+            <input type="hidden" name="rating" id="ratingValue" value="{{ user_rating.rating|default:0 }}">
+            <textarea name="comment" class="rating-textarea" rows="3"
+                      data-i18n-ph="place.comment.ph"
+                      placeholder="اكتب تعليقك هنا...">{{ user_rating.comment|default:'' }}</textarea>
+            <button type="submit" class="btn-submit" id="ratingSubmitBtn">
+              {% if user_rating %}
+                <span data-i18n="place.update">تعديل التقييم</span> <i class="fa-solid fa-arrow-left"></i>
+              {% else %}
+                <span data-i18n="place.submit">إرسال التقييم</span> <i class="fa-solid fa-arrow-left"></i>
+              {% endif %}
+            </button>
+          </form>
+        </div>
+        {% else %}
+        <div class="lock-box">
+          <i class="fa-solid fa-lock"></i>
+          <p data-i18n="place.lock">سجّل دخولك لتتمكن من تقييم هذا المكان وإضافته لمفضلتك.</p>
+          <a href="{% url 'login' %}" class="btn-login-link">
+            <span data-i18n="place.login.btn">تسجيل الدخول</span> <i class="fa-solid fa-arrow-left"></i>
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ══ RIGHT COLUMN (SIDEBAR) ══ -->
+    <div>
+      <div class="sidebar-card fu fu2">
+        <div class="sidebar-title"><i class="fa-solid fa-chart-simple"></i> <span data-i18n="place.stats">معلومات سريعة</span></div>
+        <div class="quick-stats">
+          <div class="stat-row">
+            <div class="stat-row-left"><i class="fa-solid fa-globe"></i> <span data-i18n="place.s.country">الدولة</span></div>
+            <span class="stat-row-val">{{ place.country }}</span>
+          </div>
+          <div class="stat-row">
+            <div class="stat-row-left"><i class="fa-solid fa-city"></i> <span data-i18n="place.s.city">المدينة</span></div>
+            <span class="stat-row-val">{{ place.city }}</span>
+          </div>
+          <div class="stat-row">
+            <div class="stat-row-left"><i class="fa-solid fa-tag"></i> <span data-i18n="place.s.cat">الفئة</span></div>
+            <span class="stat-row-val">{{ place.category }}</span>
+          </div>
+          <div class="stat-row">
+            <div class="stat-row-left"><i class="fa-solid fa-star"></i> <span data-i18n="place.s.rating">التقييم</span></div>
+            <span class="stat-row-val" id="sidebarRatingDisplay">{% if place.rating %}{{ place.rating }} / 5.0{% else %}—{% endif %}</span>
+          </div>
+          {% if place.opening_hours %}
+          <div class="stat-row">
+            <div class="stat-row-left"><i class="fa-solid fa-clock"></i> <span data-i18n="place.s.hours">أوقات العمل</span></div>
+            <span class="stat-row-val" style="font-size:12px;text-align:left;max-width:180px;">{{ place.opening_hours }}</span>
+          </div>
+          {% endif %}
+          {% if place.phone %}
+          <div class="stat-row">
+            <div class="stat-row-left"><i class="fa-solid fa-phone"></i> <span data-i18n="place.s.phone">الهاتف</span></div>
+            <span class="stat-row-val" style="direction:ltr;">{{ place.phone }}</span>
+          </div>
+          {% endif %}
+          {% if place.address %}
+          <div class="stat-row">
+            <div class="stat-row-left"><i class="fa-solid fa-map-marker-alt"></i> <span data-i18n="place.s.address">العنوان</span></div>
+            <span class="stat-row-val" style="font-size:12px;text-align:left;max-width:180px;">{{ place.address }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if place.latitude and place.longitude %}
+      <div class="sidebar-card fu fu3">
+        <div class="sidebar-title"><i class="fa-solid fa-map-pin"></i> <span data-i18n="place.map">موقع المكان</span></div>
+        <div class="map-frame">
+          <iframe src="https://www.google.com/maps?q={{ place.latitude }},{{ place.longitude }}&hl=ar&z=14&output=embed" loading="lazy"></iframe>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ══ COMMENTS & REVIEWS ══ -->
+  <div class="comments-section fu fu5">
+    <div class="section-label"><i class="fa-solid fa-comments"></i> آراء المسافرين</div>
+    <div class="comments-hdr">
+      <h3>التعليقات والتقييمات</h3>
+      <span class="comments-count" id="reviewsCount">{{ reviews.count }} تقييم</span>
+    </div>
+
+    {% if reviews %}
+    <div class="reviews-list">
+      {% for review in reviews %}
+      <div class="review-card" id="review-{{ review.id }}"{% if user.is_authenticated and review.user == user %} data-owner="true"{% endif %}>
+
+        <!-- Header: avatar / meta / owner actions -->
+        <div class="review-header">
+          <img class="review-avatar"
+               src="https://ui-avatars.com/api/?name={{ review.user.full_name|urlencode }}&background=1A6B5A&color=fff&size=80"
+               alt="{{ review.user.full_name }}">
+          <div class="review-meta">
+            <div class="review-author">{{ review.user.full_name }}</div>
+            <div class="review-date">{{ review.review_date|date:"d/m/Y" }}</div>
+            <div class="review-stars">
+              {% for i in "12345" %}
+                {% if forloop.counter <= review.rating %}
+                  <i class="fa-solid fa-star" style="color:var(--accent-2);font-size:13px;"></i>
+                {% else %}
+                  <i class="fa-regular fa-star" style="color:#D8D6CE;font-size:13px;"></i>
+                {% endif %}
+              {% endfor %}
+              <span style="font-size:12px;color:var(--muted);margin-right:4px;font-family:'IBM Plex Mono',monospace;">{{ review.rating }}/5</span>
+            </div>
+          </div>
+          {% if user.is_authenticated and review.user == user %}
+          <div class="review-owner-actions">
+            <button class="btn-action btn-edit-rev" onclick="showEditReview({{ review.id }})">
+              <i class="fa-solid fa-pen"></i> تعديل
+            </button>
+            <button class="btn-action btn-del-rev" onclick="confirmDeleteReview({{ review.id }})">
+              <i class="fa-solid fa-trash"></i> حذف
+            </button>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Comment text -->
+        <div class="review-text" id="review-text-{{ review.id }}">
+          {% if review.comment %}{{ review.comment }}
+          {% else %}<em style="color:var(--muted);font-size:13px;">لم يُضف تعليقاً</em>{% endif %}
+        </div>
+
+        <!-- Inline edit form (hidden) -->
+        {% if user.is_authenticated and review.user == user %}
+        <div class="review-edit-form" id="edit-form-{{ review.id }}" style="display:none;">
+          <div class="edit-stars-row" id="edit-stars-{{ review.id }}">
+            {% for i in "12345" %}
+            <i class="{% if forloop.counter <= review.rating %}fa-solid{% else %}fa-regular{% endif %} fa-star edit-star"
+               data-value="{{ forloop.counter }}"
+               style="color:{% if forloop.counter <= review.rating %}var(--accent-2){% else %}#D8D6CE{% endif %};"></i>
+            {% endfor %}
+          </div>
+          <input type="hidden" id="edit-rating-{{ review.id }}" value="{{ review.rating }}">
+          <textarea class="edit-textarea" id="edit-text-{{ review.id }}" rows="3"
+                    placeholder="اكتب تعليقك هنا...">{{ review.comment }}</textarea>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn-save-edit" onclick="submitEditReview({{ review.id }})">
+              <i class="fa-solid fa-check"></i> حفظ
+            </button>
+            <button class="btn-cancel-edit" onclick="cancelEditReview({{ review.id }})">
+              <i class="fa-solid fa-times"></i> إلغاء
+            </button>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Actions row -->
+        <div class="review-actions">
+          {% if user.is_authenticated and review.user != user %}
+          <button class="btn-like {% if review.id in user_liked_review_ids %}liked{% endif %}"
+                  id="like-btn-{{ review.id }}"
+                  onclick="toggleLike({{ review.id }})">
+            <i class="{% if review.id in user_liked_review_ids %}fa-solid{% else %}fa-regular{% endif %} fa-thumbs-up"></i>
+            <span id="like-count-{{ review.id }}">{{ review.like_count }}</span> مفيد
+          </button>
+          {% else %}
+          <span class="like-count-display">
+            <i class="fa-regular fa-thumbs-up"></i>
+            <span>{{ review.like_count }}</span>
+          </span>
+          {% endif %}
+
+          {% if user.is_authenticated %}
+          <button class="btn-reply-toggle" onclick="toggleReplyForm({{ review.id }})">
+            <i class="fa-regular fa-comment"></i>
+            رد <span id="reply-count-{{ review.id }}">({{ review.replies.count }})</span>
+          </button>
+          {% else %}
+          <span class="like-count-display">
+            <i class="fa-regular fa-comment"></i>
+            {{ review.replies.count }} رد
+          </span>
+          {% endif %}
+        </div>
+
+        <!-- Existing replies -->
+        {% if review.replies.all %}
+        <div class="replies-list" id="replies-{{ review.id }}">
+          {% for reply in review.replies.all %}
+          <div class="reply-item" id="reply-{{ reply.id }}">
+            <img class="reply-avatar"
+                 src="https://ui-avatars.com/api/?name={{ reply.user.full_name|urlencode }}&background=2D3142&color=fff&size=60"
+                 alt="{{ reply.user.full_name }}">
+            <div class="reply-body">
+              <div class="reply-header-row">
+                <span class="reply-author">{{ reply.user.full_name }}</span>
+                <span class="reply-date">{{ reply.created_at|date:"d/m/Y" }}</span>
+                {% if user.is_authenticated and reply.user == user %}
+                <button class="btn-mini-action" onclick="showEditReplyForm({{ reply.id }})" data-title-ar="تعديل" data-title-en="Edit"><i class="fa-solid fa-pen"></i></button>
+                <button class="btn-mini-action btn-mini-danger" onclick="confirmDeleteReply({{ reply.id }})" data-title-ar="حذف" data-title-en="Delete"><i class="fa-solid fa-trash"></i></button>
+                {% endif %}
+              </div>
+              <div class="reply-text" id="reply-text-{{ reply.id }}">{{ reply.text }}</div>
+              {% if user.is_authenticated and reply.user == user %}
+              <div class="reply-edit-form" id="reply-edit-form-{{ reply.id }}" style="display:none;">
+                <textarea class="edit-textarea" id="reply-edit-text-{{ reply.id }}" rows="2">{{ reply.text }}</textarea>
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <button class="btn-save-edit" onclick="submitEditReply({{ reply.id }})"><i class="fa-solid fa-check"></i> حفظ</button>
+                  <button class="btn-cancel-edit" onclick="cancelEditReply({{ reply.id }})"><i class="fa-solid fa-times"></i> إلغاء</button>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Reply input form (hidden) -->
+        {% if user.is_authenticated %}
+        <div class="reply-form" id="reply-form-{{ review.id }}" style="display:none;">
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <img class="reply-avatar"
+                 src="https://ui-avatars.com/api/?name={{ user.full_name|urlencode }}&background=1A6B5A&color=fff&size=60"
+                 alt="{{ user.full_name }}">
+            <div style="flex:1;">
+              <textarea class="reply-textarea" id="reply-input-{{ review.id }}" rows="2"
+                        placeholder="اكتب ردك هنا..."></textarea>
+              <div style="display:flex;gap:8px;margin-top:8px;">
+                <button class="btn-save-edit" onclick="submitReply({{ review.id }})">
+                  <i class="fa-solid fa-paper-plane"></i> إرسال
+                </button>
+                <button class="btn-cancel-edit" onclick="toggleReplyForm({{ review.id }})">
+                  <i class="fa-solid fa-times"></i> إلغاء
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+      </div><!-- /.review-card -->
+      {% endfor %}
+    </div><!-- /.reviews-list -->
+
+    {% else %}
+    <div class="no-reviews">
+      <i class="fa-regular fa-comment-dots"></i>
+      <p>لا توجد تعليقات بعد. كن أول من يقيّم هذا المكان!</p>
+      {% if not user.is_authenticated %}
+      <a href="{% url 'login' %}" class="btn-login-link">
+        <i class="fa-solid fa-user"></i> تسجيل الدخول للتعليق
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div><!-- /.comments-section -->
+
+  <!-- ══ RECOMMENDATIONS ══ -->
+  {% if similar_places %}
+  <div class="rec-section fu fu4">
+    <div class="rec-header">
+      <h3><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent-2);font-size:18px;"></i> <span data-i18n="place.rec.ttl">وجهات مقترحة</span></h3>
+      <p>بناءً على اهتمامك بـ {{ place.category }}</p>
+    </div>
+    <div class="rec-grid">
+      {% for s in similar_places %}
+      <a href="{% url 'place_detail' s.id %}" class="rec-card">
+        <div class="rec-img-wrap">
+          <img src="{{ s.image_url|default:'https://images.unsplash.com/photo-1501785888041-af3ef285b470' }}" alt="{{ s.name }}" loading="lazy">
+          <span class="rec-cat-badge">{{ s.category }}</span>
+        </div>
+        <div class="rec-body">
+          <div class="rec-name">{{ s.name }}</div>
+          <div class="rec-loc"><i class="fa-solid fa-location-dot"></i> {{ s.city }}{% if s.city and s.country %}، {% endif %}{{ s.country }}</div>
+          <div class="rec-footer">
+            <div class="rec-rating">{% if s.rating %}<i class="fa-solid fa-star"></i> {{ s.rating }}{% else %}<i class="fa-regular fa-star"></i> —{% endif %}</div>
+            <span class="rec-cta"><span data-i18n="place.rec.cta">عرض التفاصيل</span> <i class="fa-solid fa-chevron-left"></i></span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- ══ DELETE CONFIRMATION MODAL ══ -->
+<div class="del-modal-overlay" id="deleteModal">
+  <div class="del-modal-box">
+    <div class="del-modal-icon">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    <div class="del-modal-title">هل أنت متأكد؟</div>
+    <div class="del-modal-body" id="deleteModalMsg">سيتم حذف هذا العنصر نهائياً ولا يمكن التراجع عن هذا الإجراء.</div>
+    <div class="del-modal-actions">
+      <button class="del-btn-confirm" id="deleteModalConfirmBtn">
+        <i class="fa-solid fa-trash"></i> نعم، احذف
+      </button>
+      <button class="del-btn-cancel" onclick="closeDeleteModal()">
+        إلغاء
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ══ STARS ══ */
+document.addEventListener('DOMContentLoaded', function() {
+  var stars = document.querySelectorAll('#starRating i');
+  var ratingInput = document.getElementById('ratingValue');
+  if (!stars.length) return;
+
+  function applyRating(value) {
+    stars.forEach(function(s) {
+      if (parseInt(s.getAttribute('data-value')) <= parseInt(value)) {
+        s.classList.remove('fa-regular'); s.classList.add('fa-solid', 'active');
+      } else {
+        s.classList.remove('fa-solid', 'active'); s.classList.add('fa-regular');
+      }
+    });
+  }
+
+  var saved = document.getElementById('starRating').getAttribute('data-saved-rating');
+  if (saved && parseInt(saved) > 0) applyRating(saved);
+
+  stars.forEach(function(star) {
+    star.addEventListener('mouseenter', function() { applyRating(this.getAttribute('data-value')); });
+    star.addEventListener('click', function() { ratingInput.value = this.getAttribute('data-value'); applyRating(ratingInput.value); });
+  });
+  document.getElementById('starRating').addEventListener('mouseleave', function() { applyRating(ratingInput.value); });
+
+  /* ══ AJAX RATING SUBMIT ══ */
+  var ratingForm = document.getElementById('ratingForm');
+  if (ratingForm) {
+    ratingForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      var rating = document.getElementById('ratingValue').value;
+      if (!rating || parseInt(rating) === 0) {
+        showToast(document.documentElement.lang === 'ar' ? 'يرجى اختيار تقييم أولاً' : 'Please select a rating first', 'error');
+        return;
+      }
+      var btn = document.getElementById('ratingSubmitBtn');
+      btn.disabled = true;
+      var formData = new FormData(ratingForm);
+      fetch(ratingForm.action, {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          showToast(data.message, 'success');
+          if (data.new_place_rating) {
+            var pr = document.getElementById('placeRatingDisplay');
+            var sr = document.getElementById('sidebarRatingDisplay');
+            if (pr) pr.textContent = data.new_place_rating + ' / 5';
+            if (sr) sr.textContent = data.new_place_rating + ' / 5.0';
+          }
+          var submitSpan = btn.querySelector('[data-i18n]');
+          if (submitSpan) {
+            submitSpan.setAttribute('data-i18n', 'place.update');
+            submitSpan.textContent = document.documentElement.lang === 'ar' ? 'تعديل التقييم' : 'Update Rating';
+          }
+          refreshReviewInDOM(data);
+        } else {
+          showToast(data.error || 'حدث خطأ', 'error');
+        }
+      })
+      .catch(function() { showToast('حدث خطأ، حاول مجدداً', 'error'); })
+      .finally(function() { btn.disabled = false; });
+    });
+  }
+
+  /* ══ BILINGUAL DESCRIPTION ══ */
+  function updateDesc() {
+    var lang = document.documentElement.lang;
+    document.querySelectorAll('.bi-ar').forEach(function(el) { el.style.display = lang === 'ar' ? '' : 'none'; });
+    document.querySelectorAll('.bi-en').forEach(function(el) { el.style.display = lang === 'en' ? '' : 'none'; });
+  }
+  updateDesc();
+  var orig = window._i18n.apply;
+  window._i18n.apply = function(lang) { orig(lang); updateDesc(); };
+});
+
+/* ══ AJAX FAVORITE TOGGLE ══ */
+function toggleFavorite() {
+  var btn = document.getElementById('favBtn');
+  var icon = document.getElementById('favIcon');
+  var text = document.getElementById('favText');
+  if (!btn) return;
+  btn.disabled = true;
+  fetch('{% url "toggle_favorite" place.id %}', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': CSRF_TOKEN, 'X-Requested-With': 'XMLHttpRequest' }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.error === 'login_required') { window.location.href = '/login/'; return; }
+    var lang = document.documentElement.lang;
+    if (data.favorited) {
+      icon.className = 'fa-solid fa-heart';
+      btn.classList.add('favorited');
+      text.setAttribute('data-i18n', 'place.remove_fav');
+      text.textContent = lang === 'ar' ? 'إزالة من المفضلة' : 'Remove from Favorites';
+    } else {
+      icon.className = 'fa-regular fa-heart';
+      btn.classList.remove('favorited');
+      text.setAttribute('data-i18n', 'place.add_fav');
+      text.textContent = lang === 'ar' ? 'أضف للمفضلة' : 'Add to Favorites';
+    }
+    showToast(data.message, data.favorited ? 'success' : 'info');
+  })
+  .catch(function() { showToast('حدث خطأ، حاول مجدداً', 'error'); })
+  .finally(function() { btn.disabled = false; });
+}
+
+/* ══ SHARE ══ */
+function sharePlace() {
+  if (navigator.share) {
+    navigator.share({ title: '{{ place.name }}', url: window.location.href });
+  } else {
+    navigator.clipboard.writeText(window.location.href).then(function() {
+      showToast(document.documentElement.lang === 'ar' ? 'تم نسخ الرابط!' : 'Link copied!', 'success');
+    });
+  }
+}
+
+/* ══ COMMENTS SYSTEM ══ */
+
+function escHtml(str) {
+  var d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+/* Repaint the main top-of-page star rating widget */
+function applyMainRating(value) {
+  document.querySelectorAll('#starRating i').forEach(function(s) {
+    var sv = parseInt(s.getAttribute('data-value'));
+    if (sv <= parseInt(value)) {
+      s.classList.remove('fa-regular'); s.classList.add('fa-solid', 'active');
+    } else {
+      s.classList.remove('fa-solid', 'active'); s.classList.add('fa-regular');
+    }
+  });
+  var ri = document.getElementById('ratingValue');
+  if (ri) ri.value = value;
+}
+
+/* Build HTML for a row of filled/empty stars */
+function buildStarsHTML(rating) {
+  var html = '';
+  for (var i = 1; i <= 5; i++) {
+    if (i <= parseInt(rating)) {
+      html += '<i class="fa-solid fa-star" style="color:var(--accent-2);font-size:13px;"></i>';
+    } else {
+      html += '<i class="fa-regular fa-star" style="color:#D8D6CE;font-size:13px;"></i>';
+    }
+  }
+  html += '<span style="font-size:12px;color:var(--muted);margin-right:4px;font-family:\'IBM Plex Mono\',monospace;">' + rating + '/5</span>';
+  return html;
+}
+
+/* Update or insert a review card after AJAX rating submission */
+function refreshReviewInDOM(data) {
+  var reviewId  = data.review_id;
+  var rating    = parseFloat(data.user_rating);
+  var comment   = data.comment || '';
+  var date      = data.review_date;
+  var userName  = data.user_name;
+  var avatarUrl = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(userName) + '&background=1A6B5A&color=fff&size=80';
+
+  var existingCard = document.querySelector('.review-card[data-owner="true"]');
+  if (existingCard) {
+    /* ── Update existing card ── */
+    existingCard.id = 'review-' + reviewId;
+    var starsEl = existingCard.querySelector('.review-stars');
+    if (starsEl) starsEl.innerHTML = buildStarsHTML(rating);
+    /* Update comment text (find by old or new id) */
+    var textEl = document.getElementById('review-text-' + reviewId) || existingCard.querySelector('.review-text');
+    if (textEl) {
+      textEl.id = 'review-text-' + reviewId;
+      textEl.innerHTML = comment ? escHtml(comment) : '<em style="color:var(--muted);font-size:13px;">لم يُضف تعليقاً</em>';
+    }
+    /* Update hidden edit form values */
+    var editTextEl = document.getElementById('edit-text-' + reviewId) || existingCard.querySelector('.edit-textarea');
+    if (editTextEl) { editTextEl.id = 'edit-text-' + reviewId; editTextEl.value = comment; }
+    var editRatingEl = document.getElementById('edit-rating-' + reviewId);
+    if (editRatingEl) editRatingEl.value = rating;
+  } else {
+    /* ── Build and prepend a new review card ── */
+    var starsEditHTML = '';
+    for (var i = 1; i <= 5; i++) {
+      var filled = i <= parseInt(rating);
+      starsEditHTML += '<i class="' + (filled ? 'fa-solid' : 'fa-regular') +
+        ' fa-star edit-star" data-value="' + i + '" style="color:' +
+        (filled ? 'var(--accent-2)' : '#D8D6CE') + ';"></i>';
+    }
+    var commentHTML = comment
+      ? escHtml(comment)
+      : '<em style="color:var(--muted);font-size:13px;">لم يُضف تعليقاً</em>';
+    var newCard = [
+      '<div class="review-card" id="review-' + reviewId + '" data-owner="true">',
+        '<div class="review-header">',
+          '<img class="review-avatar" src="' + avatarUrl + '" alt="' + escHtml(userName) + '">',
+          '<div class="review-meta">',
+            '<div class="review-author">' + escHtml(userName) + '</div>',
+            '<div class="review-date">' + date + '</div>',
+            '<div class="review-stars">' + buildStarsHTML(rating) + '</div>',
+          '</div>',
+          '<div class="review-owner-actions">',
+            '<button class="btn-action btn-edit-rev" onclick="showEditReview(' + reviewId + ')">',
+              '<i class="fa-solid fa-pen"></i> تعديل',
+            '</button>',
+            '<button class="btn-action btn-del-rev" onclick="confirmDeleteReview(' + reviewId + ')">',
+              '<i class="fa-solid fa-trash"></i> حذف',
+            '</button>',
+          '</div>',
+        '</div>',
+        '<div class="review-text" id="review-text-' + reviewId + '">' + commentHTML + '</div>',
+        '<div class="review-edit-form" id="edit-form-' + reviewId + '" style="display:none;">',
+          '<div class="edit-stars-row" id="edit-stars-' + reviewId + '">' + starsEditHTML + '</div>',
+          '<input type="hidden" id="edit-rating-' + reviewId + '" value="' + rating + '">',
+          '<textarea class="edit-textarea" id="edit-text-' + reviewId + '" rows="3"',
+            ' placeholder="اكتب تعليقك هنا...">' + escHtml(comment) + '</textarea>',
+          '<div style="display:flex;gap:8px;margin-top:10px;">',
+            '<button class="btn-save-edit" onclick="submitEditReview(' + reviewId + ')">',
+              '<i class="fa-solid fa-check"></i> حفظ',
+            '</button>',
+            '<button class="btn-cancel-edit" onclick="cancelEditReview(' + reviewId + ')">',
+              '<i class="fa-solid fa-times"></i> إلغاء',
+            '</button>',
+          '</div>',
+        '</div>',
+        '<div class="review-actions">',
+          '<span class="like-count-display">',
+            '<i class="fa-regular fa-thumbs-up" style="color:var(--muted);"></i>',
+            '<span>0</span> مفيد',
+          '</span>',
+          '<button class="btn-reply-toggle" onclick="toggleReplyForm(' + reviewId + ')">',
+            '<i class="fa-regular fa-comment"></i> رد ',
+            '<span id="reply-count-' + reviewId + '">(0)</span>',
+          '</button>',
+        '</div>',
+        '<div class="reply-form" id="reply-form-' + reviewId + '" style="display:none;">',
+          '<div style="display:flex;gap:10px;align-items:flex-start;">',
+            '<img class="reply-avatar" src="' + avatarUrl + '" alt="' + escHtml(userName) + '">',
+            '<div style="flex:1;">',
+              '<textarea class="reply-textarea" id="reply-input-' + reviewId + '" rows="2"',
+                ' placeholder="اكتب ردك هنا..."></textarea>',
+              '<div style="display:flex;gap:8px;margin-top:8px;">',
+                '<button class="btn-save-edit" onclick="submitReply(' + reviewId + ')">',
+                  '<i class="fa-solid fa-paper-plane"></i> إرسال',
+                '</button>',
+                '<button class="btn-cancel-edit" onclick="toggleReplyForm(' + reviewId + ')">',
+                  '<i class="fa-solid fa-times"></i> إلغاء',
+                '</button>',
+              '</div>',
+            '</div>',
+          '</div>',
+        '</div>',
+      '</div>'
+    ].join('');
+
+    var reviewsList = document.querySelector('.reviews-list');
+    if (!reviewsList) {
+      var noReviews = document.querySelector('.no-reviews');
+      if (noReviews) {
+        reviewsList = document.createElement('div');
+        reviewsList.className = 'reviews-list';
+        noReviews.parentNode.insertBefore(reviewsList, noReviews);
+        noReviews.style.display = 'none';
+      }
+    }
+    if (reviewsList) {
+      reviewsList.insertAdjacentHTML('afterbegin', newCard);
+      var countEl = document.getElementById('reviewsCount');
+      if (countEl) {
+        var cur = parseInt(countEl.textContent) || 0;
+        countEl.textContent = (cur + 1) + ' تقييم';
+      }
+    }
+  }
+  /* Smooth-scroll to comments section */
+  var cs = document.querySelector('.comments-section');
+  if (cs) cs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* Like / Helpful */
+function toggleLike(reviewId) {
+  var btn = document.getElementById('like-btn-' + reviewId);
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+  fetch('/review/' + reviewId + '/like/', { method: 'POST', body: fd })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.success) {
+        var icon = btn.querySelector('i');
+        var countEl = document.getElementById('like-count-' + reviewId);
+        if (data.liked) {
+          icon.className = 'fa-solid fa-thumbs-up';
+          btn.classList.add('liked');
+        } else {
+          icon.className = 'fa-regular fa-thumbs-up';
+          btn.classList.remove('liked');
+        }
+        if (countEl) countEl.textContent = data.like_count;
+      } else {
+        showToast(data.error || 'حدث خطأ', 'error');
+      }
+    })
+    .catch(function() { showToast('حدث خطأ، حاول مجدداً', 'error'); })
+    .finally(function() { btn.disabled = false; });
+}
+
+/* Show/hide edit form for a review */
+function showEditReview(reviewId) {
+  var form = document.getElementById('edit-form-' + reviewId);
+  var text = document.getElementById('review-text-' + reviewId);
+  if (!form) return;
+  form.style.display = 'block';
+  text.style.display = 'none';
+  initEditStars(reviewId);
+}
+
+function cancelEditReview(reviewId) {
+  var form = document.getElementById('edit-form-' + reviewId);
+  var text = document.getElementById('review-text-' + reviewId);
+  if (form) form.style.display = 'none';
+  if (text) text.style.display = '';
+}
+
+/* Initialize interactive star rating inside the edit form */
+function initEditStars(reviewId) {
+  var container = document.getElementById('edit-stars-' + reviewId);
+  var input     = document.getElementById('edit-rating-' + reviewId);
+  if (!container || !input) return;
+  var stars = container.querySelectorAll('.edit-star');
+  if (container.dataset.initialized) return;
+  container.dataset.initialized = '1';
+
+  function paint(val) {
+    stars.forEach(function(s) {
+      var v = parseInt(s.getAttribute('data-value'));
+      s.className = v <= parseInt(val) ? 'fa-solid fa-star edit-star' : 'fa-regular fa-star edit-star';
+      s.style.color = v <= parseInt(val) ? 'var(--accent-2)' : '#D8D6CE';
+    });
+  }
+
+  stars.forEach(function(star) {
+    star.addEventListener('click', function() {
+      input.value = this.getAttribute('data-value');
+      paint(input.value);
+    });
+    star.addEventListener('mouseenter', function() { paint(this.getAttribute('data-value')); });
+  });
+  container.addEventListener('mouseleave', function() { paint(input.value); });
+}
+
+/* Submit review edit via AJAX */
+function submitEditReview(reviewId) {
+  var comment = (document.getElementById('edit-text-' + reviewId).value || '').trim();
+  var rating  = document.getElementById('edit-rating-' + reviewId).value;
+  if (!rating || parseInt(rating) === 0) { showToast('يرجى اختيار تقييم', 'error'); return; }
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+  fd.append('comment', comment);
+  fd.append('rating', rating);
+  fetch('/review/' + reviewId + '/edit/', { method: 'POST', body: fd })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.success) {
+        /* Update comment text */
+        var textEl = document.getElementById('review-text-' + reviewId);
+        if (textEl) textEl.innerHTML = data.comment
+          ? escHtml(data.comment)
+          : '<em style="color:var(--muted);font-size:13px;">لم يُضف تعليقاً</em>';
+        /* Update stars in review header */
+        var reviewCard = document.getElementById('review-' + reviewId);
+        if (reviewCard && data.rating) {
+          var starsEl = reviewCard.querySelector('.review-stars');
+          if (starsEl) starsEl.innerHTML = buildStarsHTML(data.rating);
+        }
+        cancelEditReview(reviewId);
+        /* Update place rating displays */
+        if (data.new_place_rating) {
+          var pr = document.getElementById('placeRatingDisplay');
+          var sr = document.getElementById('sidebarRatingDisplay');
+          if (pr) pr.textContent = data.new_place_rating + ' / 5';
+          if (sr) sr.textContent = data.new_place_rating + ' / 5.0';
+        }
+        /* Sync the main rating form at the top of the page */
+        if (data.rating) applyMainRating(parseInt(data.rating));
+        var mainTA = document.querySelector('#ratingForm textarea[name="comment"]');
+        if (mainTA) mainTA.value = data.comment || '';
+        showToast(data.message, 'success');
+      } else {
+        showToast(data.error || 'حدث خطأ', 'error');
+      }
+    })
+    .catch(function() { showToast('حدث خطأ، حاول مجدداً', 'error'); });
+}
+
+/* ══ CUSTOM DELETE MODAL ══ */
+var _deletePendingFn = null;
+function showDeleteModal(msg, fn) {
+  document.getElementById('deleteModalMsg').textContent = msg;
+  _deletePendingFn = fn;
+  document.getElementById('deleteModal').classList.add('open');
+}
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('open');
+  _deletePendingFn = null;
+}
+document.getElementById('deleteModalConfirmBtn').addEventListener('click', function() {
+  if (_deletePendingFn) {
+    var fn = _deletePendingFn;
+    closeDeleteModal();
+    fn();
+  }
+});
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+  if (e.target === this) closeDeleteModal();
+});
+
+function confirmDeleteReview(reviewId) {
+  showDeleteModal('سيتم حذف تقييمك وجميع الردود المرتبطة به نهائياً. لا يمكن التراجع عن هذا الإجراء.', function() {
+    var fd = new FormData();
+    fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+    fetch('/review/' + reviewId + '/delete/', { method: 'POST', body: fd })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          var card = document.getElementById('review-' + reviewId);
+          if (card) card.remove();
+          showToast(data.message, 'success');
+          var countEl = document.getElementById('reviewsCount');
+          if (countEl) {
+            var cur = parseInt(countEl.textContent) || 1;
+            countEl.textContent = Math.max(0, cur - 1) + ' تقييم';
+          }
+        } else {
+          showToast(data.error || 'حدث خطأ', 'error');
+        }
+      })
+      .catch(function() { showToast('حدث خطأ، حاول مجدداً', 'error'); });
+  });
+}
+
+/* Toggle reply input form */
+function toggleReplyForm(reviewId) {
+  var form = document.getElementById('reply-form-' + reviewId);
+  if (!form) return;
+  var visible = form.style.display !== 'none' && form.style.display !== '';
+  form.style.display = visible ? 'none' : 'block';
+  if (!visible) {
+    var ta = document.getElementById('reply-input-' + reviewId);
+    if (ta) ta.focus();
+  }
+}
+
+/* Submit a new reply */
+function submitReply(reviewId) {
+  var ta   = document.getElementById('reply-input-' + reviewId);
+  var text = ta ? ta.value.trim() : '';
+  if (!text) { showToast('الرجاء كتابة رد', 'error'); return; }
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+  fd.append('text', text);
+  fetch('/review/' + reviewId + '/reply/', { method: 'POST', body: fd })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.success) {
+        var repliesList = document.getElementById('replies-' + reviewId);
+        if (!repliesList) {
+          repliesList = document.createElement('div');
+          repliesList.className = 'replies-list';
+          repliesList.id = 'replies-' + reviewId;
+          var replyForm = document.getElementById('reply-form-' + reviewId);
+          replyForm.parentNode.insertBefore(repliesList, replyForm);
+        }
+        var avatarUrl = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(data.author) + '&background=2D3142&color=fff&size=60';
+        var html = '<div class="reply-item" id="reply-' + data.reply_id + '">' +
+          '<img class="reply-avatar" src="' + avatarUrl + '" alt="' + escHtml(data.author) + '">' +
+          '<div class="reply-body">' +
+            '<div class="reply-header-row">' +
+              '<span class="reply-author">' + escHtml(data.author) + '</span>' +
+              '<span class="reply-date">' + data.date + '</span>' +
+              '<button class="btn-mini-action" onclick="showEditReplyForm(' + data.reply_id + ')" data-title-ar="تعديل" data-title-en="Edit"><i class="fa-solid fa-pen"></i></button>' +
+              '<button class="btn-mini-action btn-mini-danger" onclick="confirmDeleteReply(' + data.reply_id + ')" data-title-ar="حذف" data-title-en="Delete"><i class="fa-solid fa-trash"></i></button>' +
+            '</div>' +
+            '<div class="reply-text" id="reply-text-' + data.reply_id + '">' + escHtml(data.text) + '</div>' +
+            '<div class="reply-edit-form" id="reply-edit-form-' + data.reply_id + '" style="display:none;">' +
+              '<textarea class="edit-textarea" id="reply-edit-text-' + data.reply_id + '" rows="2">' + escHtml(data.text) + '</textarea>' +
+              '<div style="display:flex;gap:6px;margin-top:6px;">' +
+                '<button class="btn-save-edit" onclick="submitEditReply(' + data.reply_id + ')"><i class="fa-solid fa-check"></i> ' + (localStorage.getItem("sLang")==="en"?"Save":"حفظ") + '</button>' +
+                '<button class="btn-cancel-edit" onclick="cancelEditReply(' + data.reply_id + ')"><i class="fa-solid fa-times"></i> ' + (localStorage.getItem("sLang")==="en"?"Cancel":"إلغاء") + '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+        repliesList.insertAdjacentHTML('beforeend', html);
+        /* Update reply counter button */
+        var toggleBtn = document.querySelector('#review-' + reviewId + ' .btn-reply-toggle');
+        if (toggleBtn) {
+          var cntEl = document.getElementById('reply-count-' + reviewId);
+          if (cntEl) {
+            var cur = parseInt(cntEl.textContent.replace(/\D/g, '')) || 0;
+            cntEl.textContent = '(' + (cur + 1) + ')';
+          }
+        }
+        ta.value = '';
+        toggleReplyForm(reviewId);
+        showToast('تم إضافة ردك بنجاح!', 'success');
+      } else {
+        showToast(data.error || 'حدث خطأ', 'error');
+      }
+    })
+    .catch(function() { showToast('حدث خطأ، حاول مجدداً', 'error'); });
+}
+
+/* Edit reply */
+function showEditReplyForm(replyId) {
+  var form = document.getElementById('reply-edit-form-' + replyId);
+  var text = document.getElementById('reply-text-' + replyId);
+  if (form) form.style.display = 'block';
+  if (text) text.style.display = 'none';
+}
+
+function cancelEditReply(replyId) {
+  var form = document.getElementById('reply-edit-form-' + replyId);
+  var text = document.getElementById('reply-text-' + replyId);
+  if (form) form.style.display = 'none';
+  if (text) text.style.display = '';
+}
+
+function submitEditReply(replyId) {
+  var ta   = document.getElementById('reply-edit-text-' + replyId);
+  var text = ta ? ta.value.trim() : '';
+  if (!text) { showToast('الرجاء كتابة رد', 'error'); return; }
+  var fd = new FormData();
+  fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+  fd.append('text', text);
+  fetch('/reply/' + replyId + '/edit/', { method: 'POST', body: fd })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.success) {
+        document.getElementById('reply-text-' + replyId).textContent = data.text;
+        cancelEditReply(replyId);
+        showToast(data.message, 'success');
+      } else {
+        showToast(data.error || 'حدث خطأ', 'error');
+      }
+    })
+    .catch(function() { showToast('حدث خطأ، حاول مجدداً', 'error'); });
+}
+
+/* Delete reply */
+function confirmDeleteReply(replyId) {
+  showDeleteModal('سيتم حذف هذا الرد نهائياً. لا يمكن التراجع عن هذا الإجراء.', function() {
+    var fd = new FormData();
+    fd.append('csrfmiddlewaretoken', CSRF_TOKEN);
+    fetch('/reply/' + replyId + '/delete/', { method: 'POST', body: fd })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          var el = document.getElementById('reply-' + replyId);
+          if (el) el.remove();
+          showToast(data.message, 'success');
+        } else {
+          showToast(data.error || 'حدث خطأ', 'error');
+        }
+      })
+      .catch(function() { showToast('حدث خطأ، حاول مجدداً', 'error'); });
+  });
+}
+</script>
+{% endblock %}

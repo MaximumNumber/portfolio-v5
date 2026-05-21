@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}سياحة ذكية{% endblock %}</title>
+  <script>(function(){var l=localStorage.getItem('sLang');if(l==='en'){document.documentElement.setAttribute('lang','en');document.documentElement.setAttribute('dir','ltr');}})();</script>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <style>
+    /* ══ DESIGN TOKENS ══ */
+    :root {
+      --ink:        #0F1117;
+      --ink-soft:   #2D3142;
+      --surface:    #F7F6F2;
+      --card:       #FFFFFF;
+      --accent:     #1A6B5A;
+      --accent-lt:  #E6F4F0;
+      --accent-2:   #C97D2E;
+      --accent-2lt: #FBF0E1;
+      --muted:      #7D8597;
+      --border:     #E6E4DC;
+      --danger:     #C0392B;
+      --danger-lt:  #FDF0EE;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Tajawal", sans-serif;
+      background: var(--surface);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    main { flex: 1; }
+
+    /* ══ NAVBAR ══ */
+    .site-nav {
+      background: var(--ink);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      padding: 0 5%;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      gap: 12px;
+    }
+    .logo-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .logo-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(26,107,90,.8);
+      flex-shrink: 0;
+    }
+    .logo-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: .3px;
+    }
+    .nav-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .user-pill {
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.1);
+      color: rgba(255,255,255,.8);
+      padding: 6px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 220px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .user-pill span { overflow: hidden; text-overflow: ellipsis; }
+    .user-pill i { color: var(--accent); flex-shrink: 0; }
+    .nav-links {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-nav {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-family: "Tajawal", sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: .2s;
+      white-space: nowrap;
+    }
+    .btn-nav-solid {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+    }
+    .btn-nav-solid:hover { background: #155a4b; color: #fff; }
+    .btn-nav-ghost {
+      background: transparent;
+      color: rgba(255,255,255,.7);
+      border: 1px solid rgba(255,255,255,.15);
+    }
+    .btn-nav-ghost:hover { border-color: rgba(255,255,255,.35); color: #fff; }
+    .btn-nav-danger {
+      background: transparent;
+      color: rgba(255,100,100,.8);
+      border: 1px solid rgba(255,100,100,.25);
+    }
+    .btn-nav-danger:hover { border-color: rgba(255,100,100,.5); color: #ff6464; }
+
+    /* ══ FOOTER ══ */
+    .site-footer, footer.site-footer {
+      background: var(--ink);
+      color: rgba(255,255,255,.45);
+      text-align: center;
+      padding: 44px 24px;
+      font-size: 13px;
+      line-height: 1.9;
+      margin-top: auto;
+    }
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .footer-brand strong { color: rgba(255,255,255,.85); font-weight: 700; }
+    .footer-credits { font-size: 12px; margin-top: 2px; }
+
+    /* ══ TOAST NOTIFICATIONS ══ */
+    .toast-notif {
+      position: fixed;
+      bottom: 28px;
+      inset-inline-end: 28px;
+      z-index: 9999;
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity .3s, transform .3s;
+      box-shadow: 0 8px 32px rgba(0,0,0,.15);
+      max-width: 340px;
+      pointer-events: none;
+    }
+    .toast-notif.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .toast-success { background: var(--accent-lt);  color: var(--accent);  border: 1px solid rgba(26,107,90,.2); }
+    .toast-error   { background: var(--danger-lt);  color: var(--danger);  border: 1px solid rgba(192,57,43,.15); }
+    .toast-info    { background: #fff;               color: var(--ink-soft); border: 1px solid var(--border); }
+
+    /* ══ DIRECTION-AWARE CHEVRONS ══ */
+    [dir="ltr"] .card-cta .fa-chevron-left,
+    [dir="ltr"] .btn-detail .fa-chevron-left { transform: scaleX(-1); }
+
+    /* ══ COMMON ANIMATIONS ══ */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fu  { animation: fadeUp .45s ease both; }
+    .fu1 { animation-delay: .05s; }
+    .fu2 { animation-delay: .10s; }
+    .fu3 { animation-delay: .15s; }
+    .fu4 { animation-delay: .20s; }
+    .fade-up   { animation: fadeUp .45s ease both; }
+    .fade-up-1 { animation-delay: .08s; }
+    .fade-up-2 { animation-delay: .16s; }
+    .fade-up-3 { animation-delay: .24s; }
+
+    /* ══ RESPONSIVE NAVBAR ══ */
+    @media (max-width: 900px) {
+      .site-nav { grid-template-columns: auto auto; }
+      .nav-center { display: none; }
+    }
+    @media (max-width: 600px) {
+      .site-nav { padding: 0 4%; gap: 6px; }
+      .nav-text { display: none; }
+      .btn-nav { padding: 0 10px; }
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ══ NAVBAR ══ -->
+<nav class="site-nav">
+  <a href="{% url 'home' %}" class="logo-link">
+    <span class="logo-dot"></span>
+    <span class="logo-name" data-i18n="site.name">سياحة ذكية</span>
+  </a>
+
+  <div class="nav-center">
+    {% if user.is_authenticated %}
+    <div class="user-pill">
+      <i class="fa-solid fa-circle-user"></i>
+      <span>{{ user.full_name }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="nav-links">
+    <a href="{% url 'home' %}" class="btn-nav btn-nav-ghost">
+      <i class="fa-solid fa-house"></i>
+      <span class="nav-text" data-i18n="nav.home">الرئيسية</span>
+    </a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'add_place' %}" class="btn-nav btn-nav-ghost">
+        <i class="fa-solid fa-plus"></i>
+        <span class="nav-text" data-i18n="nav.add_place">أضف مكاناً</span>
+      </a>
+      <a href="{% url 'favorites' %}" class="btn-nav btn-nav-ghost">
+        <i class="fa-solid fa-heart"></i>
+        <span class="nav-text" data-i18n="nav.favorites">المفضلة</span>
+      </a>
+      <a href="{% url 'profile' %}" class="btn-nav btn-nav-ghost">
+        <i class="fa-solid fa-user"></i>
+        <span class="nav-text" data-i18n="nav.profile">حسابي</span>
+      </a>
+      {% if user.is_staff %}
+      <a href="/admin/" class="btn-nav btn-nav-ghost" style="color:#f39c12;border-color:rgba(243,156,18,.3);">
+        <i class="fa-solid fa-shield-halved"></i>
+        <span class="nav-text" data-i18n="nav.admin">لوحة التحكم</span>
+      </a>
+      {% endif %}
+      <a href="{% url 'logout' %}" class="btn-nav btn-nav-danger">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span class="nav-text" data-i18n="nav.logout">خروج</span>
+      </a>
+    {% else %}
+      <a href="{% url 'login' %}" class="btn-nav btn-nav-ghost">
+        <i class="fa-solid fa-right-to-bracket"></i>
+        <span class="nav-text" data-i18n="nav.login">دخول</span>
+      </a>
+      <a href="{% url 'register' %}" class="btn-nav btn-nav-solid">
+        <span class="nav-text" data-i18n="nav.signup">ابدأ الآن</span>
+      </a>
+    {% endif %}
+    <button id="langBtn" class="btn-nav btn-nav-ghost" onclick="_i18n.apply(document.documentElement.lang==='ar'?'en':'ar')" style="font-family:'IBM Plex Mono',monospace;font-weight:700;letter-spacing:.5px;min-width:44px;">EN</button>
+  </div>
+</nav>
+
+<!-- ══ PAGE CONTENT ══ -->
+<main>
+  {% if messages %}
+  <div style="max-width:860px;margin:18px auto 0;padding:0 20px;">
+    {% for msg in messages %}
+    <div style="display:flex;align-items:center;gap:10px;padding:13px 18px;border-radius:12px;font-size:14px;font-weight:600;margin-bottom:10px;
+      {% if msg.tags == 'error' %}background:var(--danger-lt);color:var(--danger);border:1px solid rgba(192,57,43,.15);
+      {% elif msg.tags == 'warning' %}background:#FBF0E1;color:#C97D2E;border:1px solid rgba(201,125,46,.2);
+      {% else %}background:var(--accent-lt);color:var(--accent);border:1px solid rgba(26,107,90,.2);{% endif %}">
+      <i class="fa-solid {% if msg.tags == 'error' %}fa-circle-exclamation{% elif msg.tags == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-check{% endif %}"></i>
+      {{ msg }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<!-- ══ FOOTER ══ -->
+<footer class="site-footer">
+  <div class="footer-brand">
+    <span class="logo-dot"></span>
+    <strong data-i18n="footer.l1">نظام التوصية السياحي الذكي</strong>
+  </div>
+  <p>&copy; 2026</p>
+  <p class="footer-credits" data-i18n="footer.l2">مشروع تخرج بكلاريوس | تطوير: فارس النذير &amp; مجتبى أحمد</p>
+</footer>
+
+<!-- ══ COMMON SCRIPTS ══ -->
+<script>
+var CSRF_TOKEN = '{{ csrf_token }}';
+
+function showToast(msg, type) {
+  type = type || 'info';
+  var icons = {success:'circle-check', error:'circle-exclamation', info:'circle-info'};
+  var t = document.createElement('div');
+  t.className = 'toast-notif toast-' + type;
+  t.innerHTML = '<i class="fa-solid fa-' + (icons[type]||'circle-info') + '"></i> ' + msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(function(){ t.classList.add('show'); });
+  setTimeout(function(){
+    t.classList.remove('show');
+    setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); }, 350);
+  }, 3500);
+}
+</script>
+
+<!-- ══ i18n ══ -->
+<script>
+(function(){
+  var T = {
+    ar: {
+      'site.name':'سياحة ذكية',
+      'nav.home':'الرئيسية','nav.back':'عودة','nav.favorites':'المفضلة','nav.profile':'حسابي','nav.login':'دخول','nav.signup':'ابدأ الآن','nav.logout':'خروج','nav.add_place':'أضف مكاناً','nav.admin':'لوحة التحكم',
+      'hero.tag':'استكشف العالم','hero.title':'اكتشف وجهتك القادمة','hero.sub':'نظام ذكي يقترح لك أفضل الأماكن السياحية بناءً على ذوقك الخاص',
+      'search.label':'ابحث عن وجهتك','search.btn':'بحث','search.ph':'ابحث عن مدينة، معلم سياحي، أو نشاط...',
+      'section.sug.lbl':'وجهات مقترحة لك','section.sug.ttl':'وجهات مقترحة لك','card.cta':'عرض التفاصيل','empty.places':'لا توجد وجهات مقترحة حالياً.',
+      'filter.suggested':'مقترح لك','filter.top_rated':'الأعلى تقييماً','filter.trending':'الأكثر زيارة','filter.newest':'الأحدث',
+      'results.tag':'نتائج البحث','results.ttl-prefix':'نتائج البحث عن:','results.btn':'بحث','results.ph':'ابحث عن وجهة أخرى...','results.sort':'ترتيب حسب','results.match':'تطابق',
+      'sort.sim':'الأكثر تشابهاً','sort.rating':'الأعلى تقييماً','sort.newest':'الأحدث إضافاً','sort.popular':'الأكثر زيارة',
+      'results.view':'عرض التفاصيل','results.unavail':'التفاصيل غير متوفرة',
+      'no.ttl':'لم نجد نتائج تطابق بحثك','no.sub':'جرّب كلمات مختلفة أو استعرض وجهاتنا المقترحة','no.home':'العودة للرئيسية',
+      'place.add_fav':'أضف للمفضلة','place.remove_fav':'إزالة من المفضلة','place.share':'مشاركة الوجهة',
+      'place.about':'اكتشف المكان','place.review':'رأيك يهمنا',
+      'place.i.rating':'التقييم العام','place.i.weather':'حالة الطقس','place.i.time':'أفضل وقت','place.i.time.val':'طوال العام',
+      'place.stats':'معلومات سريعة','place.map':'موقع المكان','place.s.country':'الدولة','place.s.city':'المدينة','place.s.cat':'الفئة','place.s.rating':'التقييم',
+      'place.rec.ttl':'وجهات مقترحة','place.rec.cta':'عرض التفاصيل','place.comment.ph':'اكتب تعليقك هنا...','place.submit':'إرسال التقييم','place.update':'تعديل التقييم',
+      'place.lock':'سجّل دخولك لتتمكن من تقييم هذا المكان وإضافته لمفضلتك.','place.login.btn':'تسجيل الدخول',
+      'profile.tab.fav':'المفضلة','profile.tab.rat':'تقييماتي','profile.tab.added':'أماكني','profile.tab.info':'معلوماتي',
+      'profile.added.ttl':'الأماكن التي أضفتها','profile.empty.added':'لم تُضف أي أماكن بعد.',
+      'profile.fav.ttl':'الأماكن المفضلة','profile.rat.ttl':'الأماكن التي قيّمتها','profile.info.ttl':'معلومات الحساب',
+      'profile.lbl.user':'الاسم الكامل','profile.lbl.username':'اسم المستخدم','profile.lbl.email':'البريد الإلكتروني','profile.lbl.joined':'تاريخ الانضمام','profile.lbl.favs':'إجمالي المفضلة','profile.lbl.rats':'إجمالي التقييمات',
+      'profile.stat.fav':'مفضلة','profile.stat.rat':'تقييمات','profile.stat.since':'عضو منذ',
+      'profile.empty.fav':'لم تُضف أي أماكن للمفضلة بعد.','profile.empty.rat':'لم تُقيّم أي أماكن بعد.','profile.discover':'اكتشف الأماكن','profile.start':'ابدأ التقييم',
+      'fav.ttl':'الأماكن المفضلة','fav.details':'التفاصيل','fav.remove':'إزالة','fav.empty':'لا توجد أماكن محفوظة في المفضلة حالياً','fav.back':'العودة للرئيسية',
+      'footer.l1':'نظام التوصية السياحي الذكي','footer.l2':'مشروع تخرج بكلاريوس | تطوير: فارس النذير & مجتبى أحمد',
+      'login.ttl':'تسجيل الدخول','login.sub':'أدخل بياناتك للوصول إلى حسابك ومتابعة رحلتك السياحية.',
+      'login.lbl.email':'البريد الإلكتروني','login.lbl.pass':'كلمة المرور','login.email.ph':'أدخل بريدك الإلكتروني','login.pass.ph':'أدخل كلمة المرور',
+      'login.forgot':'نسيت كلمة المرور؟','login.btn':'تسجيل الدخول','login.no_acc':'ليس لديك حساب؟','login.register':'إنشاء حساب جديد',
+      'login.s.content':'تحليل المحتوى','login.s.collab':'التصفية التعاونية','login.s.hybrid':'نموذج هجين',
+      'signup.ttl':'إنشاء حساب جديد','signup.sub':'أنشئ حسابك وابدأ رحلتك السياحية الذكية الآن.',
+      'signup.lbl.user':'الاسم الكامل','signup.lbl.email':'البريد الإلكتروني','signup.lbl.pass':'كلمة المرور',
+      'signup.user.ph':'أدخل اسمك الكامل','signup.pass.ph':'8 أحرف على الأقل',
+      'signup.terms':'أوافق على الشروط والأحكام وأن بياناتي تُستخدم لتحسين التوصيات.',
+      'signup.btn':'إنشاء الحساب','signup.have':'لديك حساب؟','signup.login':'تسجيل الدخول',
+      'add.ttl':'إضافة مكان سياحي جديد','add.sub':'ساهم في تعزيز قاعدة بيانات الوجهات السياحية بمشاركة أماكن لم تُضَف بعد',
+      'add.s.basic':'المعلومات الأساسية','add.s.desc':'الوصف','add.s.travel':'تفاصيل السفر',
+      'add.s.image':'صورة المكان','add.s.location':'الموقع الجغرافي (اختياري)',
+      'add.coords.hint':'للحصول على إحداثيات GPS: ابحث عن المكان في خرائط Google ← انقر بزر الماوس الأيمن ← انسخ الإحداثيات.',
+      'add.submit':'نشر المكان السياحي',
+      'search.type.label':'نوع البحث','search.type.all':'كل الحقول','search.type.name':'الاسم','search.type.desc':'الوصف','search.type.cat':'الفئة',
+      'filter.cat.all':'الكل'
+    },
+    en: {
+      'site.name':'Smart Tourism',
+      'nav.home':'Home','nav.back':'Back','nav.favorites':'Favorites','nav.profile':'My Account','nav.login':'Login','nav.signup':'Get Started','nav.logout':'Logout','nav.add_place':'Add Place','nav.admin':'Admin Panel',
+      'hero.tag':'Explore the World','hero.title':'Discover Your Next Destination','hero.sub':'A smart system recommending the best tourist places based on your taste',
+      'search.label':'Search for your destination','search.btn':'Search','search.ph':'Search for a city, landmark, or activity...',
+      'section.sug.lbl':'Suggested Destinations','section.sug.ttl':'Suggested Destinations','card.cta':'View Details','empty.places':'No suggested destinations available.',
+      'filter.suggested':'Suggested for You','filter.top_rated':'Highest Rated','filter.trending':'Trending','filter.newest':'Newest',
+      'results.tag':'Search Results','results.ttl-prefix':'Search Results for:','results.btn':'Search','results.ph':'Search for another destination...','results.sort':'Sort by','results.match':'Match',
+      'sort.sim':'Most Relevant','sort.rating':'Highest Rated','sort.newest':'Newest','sort.popular':'Most Popular',
+      'results.view':'View Details','results.unavail':'Details not available',
+      'no.ttl':"We couldn't find results matching your search",'no.sub':'Try different keywords or browse our suggested destinations','no.home':'Back to Home',
+      'place.add_fav':'Add to Favorites','place.remove_fav':'Remove from Favorites','place.share':'Share Destination',
+      'place.about':'Discover the Place','place.review':'Your Opinion Matters',
+      'place.i.rating':'Overall Rating','place.i.weather':'Weather','place.i.time':'Best Time','place.i.time.val':'Year Round',
+      'place.stats':'Quick Info','place.map':'Location','place.s.country':'Country','place.s.city':'City','place.s.cat':'Category','place.s.rating':'Rating',
+      'place.rec.ttl':'Suggested Destinations','place.rec.cta':'View Details','place.comment.ph':'Write your comment here...','place.submit':'Submit Rating','place.update':'Update Rating',
+      'place.lock':'Login to rate this place and add it to your favorites.','place.login.btn':'Login',
+      'profile.tab.fav':'Favorites','profile.tab.rat':'My Ratings','profile.tab.added':'My Places','profile.tab.info':'My Info',
+      'profile.added.ttl':'Places You Added','profile.empty.added':'You have not added any places yet.',
+      'profile.fav.ttl':'Favorite Places','profile.rat.ttl':'Places You Rated','profile.info.ttl':'Account Information',
+      'profile.lbl.user':'Full Name','profile.lbl.username':'Username','profile.lbl.email':'Email Address','profile.lbl.joined':'Join Date','profile.lbl.favs':'Total Favorites','profile.lbl.rats':'Total Ratings',
+      'profile.stat.fav':'Favorites','profile.stat.rat':'Ratings','profile.stat.since':'Member Since',
+      'profile.empty.fav':'No places added to favorites yet.','profile.empty.rat':'No places rated yet.','profile.discover':'Discover Places','profile.start':'Start Rating',
+      'fav.ttl':'Favorite Places','fav.details':'Details','fav.remove':'Remove','fav.empty':'No saved places in favorites','fav.back':'Back to Home',
+      'footer.l1':'Smart Tourism Recommendation System','footer.l2':"Bachelor's Graduation Project | Developed by: Faris Al-Natheer & Mujtaba Ahmed",
+      'login.ttl':'Login','login.sub':'Enter your details to access your account and continue your travel journey.',
+      'login.lbl.email':'Email Address','login.lbl.pass':'Password','login.email.ph':'Enter your email address','login.pass.ph':'Enter your password',
+      'login.forgot':'Forgot password?','login.btn':'Login','login.no_acc':"Don't have an account?",'login.register':'Create New Account',
+      'login.s.content':'Content Analysis','login.s.collab':'Collaborative Filtering','login.s.hybrid':'Hybrid Model',
+      'signup.ttl':'Create New Account','signup.sub':'Create your account and start your smart travel journey now.',
+      'signup.lbl.user':'Full Name','signup.lbl.email':'Email Address','signup.lbl.pass':'Password',
+      'signup.user.ph':'Enter your full name','signup.pass.ph':'At least 8 characters',
+      'signup.terms':'I agree to the Terms & Conditions and that my data is used to improve recommendations.',
+      'signup.btn':'Create Account','signup.have':'Already have an account?','signup.login':'Login',
+      'add.ttl':'Add New Tourist Place','add.sub':'Help grow the travel destinations database by sharing places not yet added',
+      'add.s.basic':'Basic Information','add.s.desc':'Description','add.s.travel':'Travel Details',
+      'add.s.image':'Place Photo','add.s.location':'Geographic Location (Optional)',
+      'add.coords.hint':'To get GPS coordinates: search for the place in Google Maps → right-click → copy coordinates.',
+      'add.submit':'Publish Tourist Place',
+      'search.type.label':'Search In','search.type.all':'All Fields','search.type.name':'Name','search.type.desc':'Description','search.type.cat':'Category',
+      'filter.cat.all':'All'
+    }
+  };
+  function applyLang(lang) {
+    var h = document.documentElement;
+    h.setAttribute('lang', lang);
+    h.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    document.querySelectorAll('[data-i18n]').forEach(function(el){
+      var k = el.getAttribute('data-i18n');
+      if (T[lang] && T[lang][k] !== undefined) el.textContent = T[lang][k];
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function(el){
+      var k = el.getAttribute('data-i18n-ph');
+      if (T[lang] && T[lang][k] !== undefined) el.setAttribute('placeholder', T[lang][k]);
+    });
+    document.querySelectorAll('[data-i18n-opt]').forEach(function(el){
+      var k = el.getAttribute('data-i18n-opt');
+      if (T[lang] && T[lang][k] !== undefined) el.textContent = T[lang][k];
+    });
+    document.querySelectorAll('[data-title-ar]').forEach(function(el){
+      el.setAttribute('title', lang === 'ar' ? el.getAttribute('data-title-ar') : el.getAttribute('data-title-en'));
+    });
+    document.querySelectorAll('.bi-ar').forEach(function(el){ el.style.display = lang === 'ar' ? '' : 'none'; });
+    document.querySelectorAll('.bi-en').forEach(function(el){ el.style.display = lang === 'en' ? '' : 'none'; });
+    var btn = document.getElementById('langBtn');
+    if (btn) btn.textContent = lang === 'ar' ? 'EN' : 'عر';
+    localStorage.setItem('sLang', lang);
+    document.cookie = 'sLang=' + lang + '; path=/; max-age=31536000; SameSite=Lax';
+  }
+  window._i18n = { apply: applyLang };
+  var l = localStorage.getItem('sLang') || 'ar';
+  if (document.readyState !== 'loading') applyLang(l);
+  else document.addEventListener('DOMContentLoaded', function(){ applyLang(l); });
+})();
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,176 @@
+{% extends "recommendation/base.html" %}
+{% block title %}تعديل الملف الشخصي – سياحة ذكية{% endblock %}
+
+{% block extra_css %}
+<style>
+  .edit-page { max-width: 680px; margin: 48px auto; padding: 0 24px 80px; }
+
+  .page-heading {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 36px;
+  }
+  .page-heading a {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); text-decoration: none; transition: all .2s; flex-shrink: 0;
+  }
+  .page-heading a:hover { border-color: var(--ink); color: var(--ink); }
+  .page-heading h1 { font-size: 24px; font-weight: 900; color: var(--ink); letter-spacing: -.5px; }
+
+  .edit-card {
+    background: var(--card); border-radius: 20px; border: 1px solid var(--border);
+    padding: 32px; margin-bottom: 24px;
+  }
+  .edit-card-title {
+    font-size: 14px; font-weight: 700; color: var(--accent);
+    letter-spacing: 1px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 24px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .field-group { margin-bottom: 20px; }
+  .field-label {
+    display: block; font-size: 12px; font-weight: 700;
+    color: var(--muted); letter-spacing: .5px; margin-bottom: 8px;
+  }
+  .form-input {
+    width: 100%; height: 48px;
+    border: 1.5px solid var(--border); border-radius: 12px;
+    background: var(--surface); padding: 0 16px;
+    font-family: "Tajawal", sans-serif; font-size: 14px; color: var(--ink);
+    outline: none; transition: border-color .2s, box-shadow .2s;
+  }
+  .form-input:focus {
+    border-color: var(--accent); background: var(--card);
+    box-shadow: 0 0 0 4px rgba(26,107,90,.1);
+  }
+
+  .btn-primary-save {
+    width: 100%; height: 50px;
+    background: var(--ink); color: #fff; border: none; border-radius: 14px;
+    font-family: "Tajawal", sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .2s, transform .15s, box-shadow .2s; margin-top: 8px;
+  }
+  .btn-primary-save:hover {
+    background: var(--accent); transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(26,107,90,.25);
+  }
+
+  .msg-list { margin-bottom: 20px; }
+  .msg-item {
+    padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .msg-success { background: var(--accent-lt); color: var(--accent); border: 1px solid rgba(26,107,90,.2); }
+  .msg-error   { background: var(--danger-lt); color: var(--danger); border: 1px solid rgba(192,57,43,.15); }
+
+  @media (max-width: 600px) {
+    .edit-page { margin-top: 24px; }
+    .edit-card { padding: 20px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="edit-page">
+
+  <div class="page-heading">
+    <a href="{% url 'profile' %}"><i class="fa-solid fa-chevron-right"></i></a>
+    <h1 data-i18n="edit.ttl">تعديل الملف الشخصي</h1>
+  </div>
+
+  <div class="edit-card">
+    <div class="edit-card-title">
+      <i class="fa-solid fa-user"></i> <span data-i18n="edit.personal">المعلومات الشخصية</span>
+    </div>
+    <form method="POST" action="{% url 'edit_profile' %}">
+      {% csrf_token %}
+      <div class="field-group">
+        <label class="field-label" for="id_full_name" data-i18n="signup.lbl.user">الاسم الكامل</label>
+        <input class="form-input" type="text" id="id_full_name" name="full_name"
+               value="{{ form.full_name.value|default:'' }}"
+               data-i18n-ph="edit.name.ph" placeholder="أدخل اسمك الكامل" required>
+        {% if form.full_name.errors %}
+        <p style="color:var(--danger);font-size:12px;margin-top:6px;">{{ form.full_name.errors.0 }}</p>
+        {% endif %}
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="id_email" data-i18n="signup.lbl.email">البريد الإلكتروني</label>
+        <input class="form-input" type="email" id="id_email" name="email"
+               value="{{ form.email.value|default:'' }}"
+               data-i18n-ph="edit.email.ph" placeholder="أدخل بريدك الإلكتروني" required>
+        {% if form.email.errors %}
+        <p style="color:var(--danger);font-size:12px;margin-top:6px;">{{ form.email.errors.0 }}</p>
+        {% endif %}
+      </div>
+      <button type="submit" class="btn-primary-save">
+        <i class="fa-solid fa-floppy-disk"></i> <span data-i18n="edit.save">حفظ التغييرات</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="edit-card">
+    <div class="edit-card-title">
+      <i class="fa-solid fa-lock"></i> <span data-i18n="edit.pw.ttl">تغيير كلمة المرور</span>
+    </div>
+    <form method="POST" action="{% url 'change_password' %}">
+      {% csrf_token %}
+      <div class="field-group">
+        <label class="field-label" for="id_old_password" data-i18n="edit.pw.old">كلمة المرور الحالية</label>
+        <input class="form-input" type="password" id="id_old_password" name="old_password"
+               data-i18n-ph="edit.pw.old.ph" placeholder="أدخل كلمة المرور الحالية" required>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="id_new_password" data-i18n="edit.pw.new">كلمة المرور الجديدة</label>
+        <input class="form-input" type="password" id="id_new_password" name="new_password"
+               data-i18n-ph="signup.pass.ph" placeholder="8 أحرف على الأقل" required minlength="8">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="id_confirm_password" data-i18n="edit.pw.confirm">تأكيد كلمة المرور الجديدة</label>
+        <input class="form-input" type="password" id="id_confirm_password" name="confirm_password"
+               data-i18n-ph="edit.pw.confirm.ph" placeholder="أعد كتابة كلمة المرور الجديدة" required minlength="8">
+      </div>
+      <button type="submit" class="btn-primary-save" style="background:var(--accent);">
+        <i class="fa-solid fa-key"></i> <span data-i18n="edit.pw.btn">تغيير كلمة المرور</span>
+      </button>
+    </form>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  var T = {
+    ar: {
+      'edit.ttl':'تعديل الملف الشخصي','edit.personal':'المعلومات الشخصية',
+      'edit.name.ph':'أدخل اسمك الكامل','edit.email.ph':'أدخل بريدك الإلكتروني',
+      'edit.save':'حفظ التغييرات',
+      'edit.pw.ttl':'تغيير كلمة المرور','edit.pw.old':'كلمة المرور الحالية',
+      'edit.pw.old.ph':'أدخل كلمة المرور الحالية','edit.pw.new':'كلمة المرور الجديدة',
+      'edit.pw.confirm':'تأكيد كلمة المرور الجديدة','edit.pw.confirm.ph':'أعد كتابة كلمة المرور الجديدة',
+      'edit.pw.btn':'تغيير كلمة المرور'
+    },
+    en: {
+      'edit.ttl':'Edit Profile','edit.personal':'Personal Information',
+      'edit.name.ph':'Enter your full name','edit.email.ph':'Enter your email address',
+      'edit.save':'Save Changes',
+      'edit.pw.ttl':'Change Password','edit.pw.old':'Current Password',
+      'edit.pw.old.ph':'Enter your current password','edit.pw.new':'New Password',
+      'edit.pw.confirm':'Confirm New Password','edit.pw.confirm.ph':'Re-enter your new password',
+      'edit.pw.btn':'Change Password'
+    }
+  };
+  var l = localStorage.getItem('sLang') || 'ar';
+  document.querySelectorAll('[data-i18n]').forEach(function(el){
+    var k = el.getAttribute('data-i18n');
+    if(T[l] && T[l][k] !== undefined) el.textContent = T[l][k];
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){
+    var k = el.getAttribute('data-i18n-ph');
+    if(T[l] && T[l][k] !== undefined) el.setAttribute('placeholder', T[l][k]);
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,368 @@
+{% extends "recommendation/base.html" %}
+{% block title %}سياحة ذكية – اكتشف وجهتك{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ══ HERO ══ */
+  .hero {
+    height: 460px;
+    position: relative;
+    background: url("https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=2021&auto=format&fit=crop") center/cover no-repeat;
+    display: flex;
+    align-items: flex-end;
+  }
+  .hero-grid-overlay {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 1;
+  }
+  .hero-gradient {
+    position: absolute; inset: 0;
+    background: linear-gradient(170deg, rgba(15,17,23,.3) 0%, rgba(26,107,90,.2) 50%, rgba(15,17,23,.92) 100%);
+    z-index: 2;
+  }
+  .hero-content {
+    position: relative; z-index: 3;
+    width: 100%; padding: 0 5% 52px;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent); color: #fff;
+    padding: 5px 14px; border-radius: 99px;
+    font-size: 12px; font-weight: 700; letter-spacing: .4px; margin-bottom: 14px;
+  }
+  .hero-title {
+    font-size: 48px; font-weight: 900; color: #fff;
+    line-height: 1.05; letter-spacing: -1.5px; margin-bottom: 10px;
+  }
+  .hero-sub { font-size: 15px; color: rgba(255,255,255,.6); margin-bottom: 32px; }
+
+  /* ══ SEARCH BOX ══ */
+  .search-wrap { position: relative; z-index: 3; margin-top: -36px; }
+  .search-box {
+    background: var(--card); border-radius: 20px; padding: 28px 32px;
+    border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(15,17,23,.12);
+    max-width: 800px; margin: 0 auto;
+  }
+  .search-label {
+    font-size: 11px; font-weight: 700; color: var(--accent);
+    letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .search-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .search-group {
+    display: flex; background: var(--surface); border-radius: 14px;
+    padding: 5px; border: 1.5px solid var(--border);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .search-group:focus-within {
+    border-color: var(--accent); box-shadow: 0 0 0 4px rgba(26,107,90,.1); background: var(--card);
+  }
+  .search-group input {
+    flex: 1; border: none; background: transparent; padding: 13px 18px;
+    font-size: 15px; font-family: "Tajawal", sans-serif; color: var(--ink); outline: none;
+  }
+  .search-group input::placeholder { color: var(--muted); }
+  .search-group button {
+    background: var(--ink); color: #fff; border: none; padding: 0 28px;
+    border-radius: 10px; font-family: "Tajawal", sans-serif; font-weight: 700;
+    font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    transition: background .2s, transform .15s;
+  }
+  .search-group button:hover { background: var(--accent); transform: translateY(-1px); }
+
+  /* ══ PAGE BODY ══ */
+  .page-body { max-width: 1200px; margin: 0 auto; padding: 48px 24px 80px; }
+  .section-label {
+    font-size: 11px; font-weight: 700; color: var(--accent);
+    letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .section-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .section-title { font-size: 26px; font-weight: 900; color: var(--ink); letter-spacing: -.5px; }
+
+  /* ══ FILTER TABS ══ */
+  .filter-tabs {
+    display: flex; gap: 6px; background: var(--card);
+    border-radius: 14px; padding: 6px;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 12px rgba(15,17,23,.05);
+  }
+  .filter-tab {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 18px; border-radius: 10px;
+    font-family: "Tajawal", sans-serif; font-size: 13px; font-weight: 600;
+    text-decoration: none; color: var(--muted);
+    transition: all .2s; border: none; background: transparent; cursor: pointer;
+    white-space: nowrap;
+  }
+  .filter-tab:hover { color: var(--ink); background: var(--surface); }
+  .filter-tab.active {
+    background: var(--ink); color: #fff;
+    box-shadow: 0 2px 12px rgba(15,17,23,.2);
+  }
+  .filter-tab i { font-size: 12px; }
+
+  /* ══ SEARCH TYPE TABS ══ */
+  .search-type-wrap {
+    display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap;
+  }
+  .search-type-label {
+    font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .4px; white-space: nowrap;
+  }
+  .search-type-tabs {
+    display: flex; gap: 3px; background: var(--surface); border-radius: 10px;
+    padding: 3px; border: 1.5px solid var(--border);
+  }
+  .stype-tab {
+    padding: 5px 14px; border-radius: 7px; border: none; background: transparent;
+    font-family: "Tajawal", sans-serif; font-size: 12px; font-weight: 600;
+    color: var(--muted); cursor: pointer; transition: all .18s; white-space: nowrap; outline: none;
+  }
+  .stype-tab:hover { color: var(--ink); background: rgba(15,17,23,.04); }
+  .stype-tab.active { background: var(--card); color: var(--ink); box-shadow: 0 1px 6px rgba(15,17,23,.09); }
+
+  /* ══ CATEGORY CHIPS ══ */
+  .category-chips-wrap {
+    margin-top: 18px; margin-bottom: 0;
+    position: relative; z-index: 20;
+    background: var(--surface);
+    padding-bottom: 20px;
+  }
+  .category-chips {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .cat-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 14px; border-radius: 99px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    font-family: "Tajawal", sans-serif; font-size: 12px; font-weight: 600;
+    color: var(--muted); text-decoration: none; transition: all .2s; white-space: nowrap;
+  }
+  .cat-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-lt); }
+  .cat-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ══ ADD PLACE CTA ══ */
+  .btn-add-place {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 40px; padding: 0 20px;
+    background: var(--accent); color: #fff; border-radius: 12px;
+    font-family: "Tajawal", sans-serif; font-size: 13px; font-weight: 700;
+    text-decoration: none; transition: background .2s, transform .15s;
+    flex-shrink: 0;
+  }
+  .btn-add-place:hover { background: #155a4b; transform: translateY(-1px); color: #fff; }
+
+  /* ══ CARDS GRID ══ */
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; position: relative; z-index: 1; }
+  .card {
+    background: var(--card); border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--border); text-decoration: none; display: flex;
+    flex-direction: column; color: inherit;
+    transition: transform .3s cubic-bezier(.175,.885,.32,1.275), border-color .2s, box-shadow .2s;
+  }
+  .card:hover { transform: translateY(-8px); border-color: var(--accent); box-shadow: 0 16px 40px rgba(26,107,90,.12); }
+  .card-img-wrap { position: relative; height: 190px; overflow: hidden; }
+  .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+  .card:hover .card-img-wrap img { transform: scale(1.07); }
+  .card-badge {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(15,17,23,.75); backdrop-filter: blur(6px);
+    color: #fff; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;
+  }
+  .card-rank {
+    position: absolute; top: 12px; left: 12px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent-2); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 900; font-family: "IBM Plex Mono", monospace;
+  }
+  .card-body { padding: 20px 22px; flex-grow: 1; display: flex; flex-direction: column; }
+  .card-name { font-size: 17px; font-weight: 700; color: var(--ink); margin-bottom: 6px; letter-spacing: -.2px; }
+  .card-loc { font-size: 13px; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 5px; }
+  .card-loc i { color: var(--accent); font-size: 11px; }
+  .card-footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border); }
+  .card-rating { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--accent-2); font-family: "IBM Plex Mono", monospace; }
+  .card-rating-na { color: var(--muted); font-size: 12px; }
+  .card-cta { font-size: 12px; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 4px; }
+  .card-visits { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .empty-state { text-align: center; padding: 60px 24px; color: var(--muted); }
+  .empty-state i { font-size: 40px; color: var(--border); margin-bottom: 16px; display: block; }
+  .empty-state p { font-size: 15px; }
+
+  @media (max-width: 768px) {
+    .hero { height: 360px; }
+    .hero-title { font-size: 32px; letter-spacing: -.8px; }
+    .search-box { padding: 20px; border-radius: 16px; }
+    .search-group { flex-direction: column; gap: 8px; background: transparent; border: none; }
+    .search-group:focus-within { box-shadow: none; }
+    .search-group input { background: var(--surface); border-radius: 12px; border: 1.5px solid var(--border); }
+    .search-group button { padding: 14px; border-radius: 12px; justify-content: center; }
+    .filter-tabs { overflow-x: auto; padding-bottom: 2px; }
+    .section-header { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 480px) {
+    .hero-title { font-size: 26px; }
+    .page-body { padding: 32px 16px 60px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ══ HERO ══ -->
+<div class="hero">
+  <div class="hero-grid-overlay"></div>
+  <div class="hero-gradient"></div>
+  <div class="hero-content fu fu1">
+    <span class="hero-tag">
+      <i class="fa-solid fa-earth-africa"></i> <span data-i18n="hero.tag">استكشف العالم</span>
+    </span>
+    <h1 class="hero-title" data-i18n="hero.title">اكتشف وجهتك القادمة</h1>
+    <p class="hero-sub" data-i18n="hero.sub">نظام ذكي يقترح لك أفضل الأماكن السياحية بناءً على ذوقك الخاص</p>
+  </div>
+</div>
+
+<!-- ══ FLOATING SEARCH ══ -->
+<div class="page-body" style="padding-top: 0;">
+  <div class="search-wrap fu fu2">
+    <div class="search-box">
+      <div class="search-label"><i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="search.label">ابحث عن وجهتك</span></div>
+      <form method="get" action="{% url 'search' %}">
+        <div class="search-group">
+          <button type="submit">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span data-i18n="search.btn">بحث</span>
+          </button>
+          <input type="text" name="query" data-i18n-ph="search.ph" placeholder="ابحث عن مدينة، معلم سياحي، أو نشاط..." required>
+        </div>
+        <div class="search-type-wrap">
+          <span class="search-type-label"><i class="fa-solid fa-filter"></i> <span data-i18n="search.type.label">نوع البحث</span></span>
+          <div class="search-type-tabs">
+            <button type="button" class="stype-tab active" data-val="all" onclick="setSearchType(this)"><span data-i18n="search.type.all">كل الحقول</span></button>
+            <button type="button" class="stype-tab" data-val="name" onclick="setSearchType(this)"><span data-i18n="search.type.name">الاسم</span></button>
+            <button type="button" class="stype-tab" data-val="description" onclick="setSearchType(this)"><span data-i18n="search.type.desc">الوصف</span></button>
+            <button type="button" class="stype-tab" data-val="category" onclick="setSearchType(this)"><span data-i18n="search.type.cat">الفئة</span></button>
+          </div>
+          <input type="hidden" name="search_type" id="searchTypeHidden" value="all">
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══ SECTION HEADER + FILTER TABS ══ -->
+  <div style="margin-top: 56px;" class="fu fu3">
+    <div class="section-label"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="section.sug.lbl">وجهات مقترحة لك</span></div>
+
+    <div class="section-header">
+      <div class="section-title">
+        {% if active_filter == 'top_rated' %}<span data-i18n="filter.top_rated">الأعلى تقييماً</span>
+        {% elif active_filter == 'trending' %}<span data-i18n="filter.trending">الأكثر زيارة</span>
+        {% elif active_filter == 'newest' %}<span data-i18n="filter.newest">الأحدث إضافةً</span>
+        {% else %}<span data-i18n="filter.suggested">وجهات مقترحة لك</span>{% endif %}
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+          <a href="?filter=suggested" class="filter-tab {% if active_filter == 'suggested' or not active_filter %}active{% endif %}">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span data-i18n="filter.suggested">مقترح لك</span>
+          </a>
+          <a href="?filter=top_rated" class="filter-tab {% if active_filter == 'top_rated' %}active{% endif %}">
+            <i class="fa-solid fa-star"></i>
+            <span data-i18n="filter.top_rated">الأعلى تقييماً</span>
+          </a>
+          <a href="?filter=trending" class="filter-tab {% if active_filter == 'trending' %}active{% endif %}">
+            <i class="fa-solid fa-fire"></i>
+            <span data-i18n="filter.trending">الأكثر زيارة</span>
+          </a>
+          <a href="?filter=newest" class="filter-tab {% if active_filter == 'newest' %}active{% endif %}">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span data-i18n="filter.newest">الأحدث</span>
+          </a>
+        </div>
+
+        {% if user.is_authenticated %}
+        <a href="{% url 'add_place' %}" class="btn-add-place">
+          <i class="fa-solid fa-plus"></i>
+          <span data-i18n="nav.add_place">أضف مكاناً</span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ══ CATEGORY FILTER CHIPS ══ -->
+    {% if categories %}
+    <div class="category-chips-wrap">
+      <div class="category-chips">
+        <a href="?filter={{ active_filter }}" class="cat-chip {% if not filter_category %}active{% endif %}">
+          <i class="fa-solid fa-globe"></i> <span data-i18n="filter.cat.all">الكل</span>
+        </a>
+        {% for cat in categories %}
+        <a href="?filter={{ active_filter }}&category={{ cat }}" class="cat-chip {% if filter_category == cat %}active{% endif %}">
+          {{ cat }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ══ CARDS GRID ══ -->
+    <div class="cards-grid">
+      {% for place in top_places %}
+      <a href="{% url 'place_detail' place.id %}" class="card">
+        <div class="card-img-wrap">
+          <img src="{{ place.image_url|default:'https://images.unsplash.com/photo-1501785888041-af3ef285b470' }}" alt="{{ place.name }}" loading="lazy">
+          <span class="card-badge">{{ place.category }}</span>
+          {% if active_filter == 'top_rated' or active_filter == 'trending' %}
+          <span class="card-rank">{{ forloop.counter }}</span>
+          {% endif %}
+        </div>
+        <div class="card-body">
+          <div class="card-name">{{ place.name }}</div>
+          <div class="card-loc">
+            <i class="fa-solid fa-location-dot"></i>
+            {{ place.city }}{% if place.city and place.country %}، {% endif %}{{ place.country }}
+          </div>
+          <div class="card-footer">
+            <div class="card-rating">
+              {% if place.rating %}
+                <i class="fa-solid fa-star"></i> {{ place.rating }}
+              {% else %}
+                <span class="card-rating-na"><i class="fa-regular fa-star"></i> —</span>
+              {% endif %}
+            </div>
+            {% if active_filter == 'trending' and place.visit_count %}
+            <span class="card-visits"><i class="fa-solid fa-eye"></i> {{ place.visit_count }}</span>
+            {% else %}
+            <span class="card-cta">
+              <span data-i18n="card.cta">عرض التفاصيل</span> <i class="fa-solid fa-chevron-left"></i>
+            </span>
+            {% endif %}
+          </div>
+        </div>
+      </a>
+      {% empty %}
+      <div class="empty-state" style="grid-column: 1/-1;">
+        <i class="fa-solid fa-compass"></i>
+        <p data-i18n="empty.places">لا توجد وجهات مقترحة حالياً.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setSearchType(btn) {
+  document.querySelectorAll('.stype-tab').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById('searchTypeHidden').value = btn.dataset.val;
+}
+</script>
+{% endblock %}

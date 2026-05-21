@@ -1,0 +1,320 @@
+{% extends "recommendation/base.html" %}
+{% block title %}الملف الشخصي – {{ user.full_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ══ HERO ══ */
+  .hero {
+    background: var(--ink);
+    padding: 56px 0 100px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 20% 50%, rgba(26,107,90,.25) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 80% 30%, rgba(201,125,46,.12) 0%, transparent 70%);
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .hero-inner {
+    position: relative; z-index: 2;
+    max-width: 1060px; margin: 0 auto; padding: 0 20px;
+    display: flex; align-items: center; gap: 32px; flex-wrap: wrap;
+  }
+  .avatar-ring { width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #0d4a3a); padding: 3px; flex-shrink: 0; }
+  .avatar-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid var(--ink); }
+  .hero-name { font-size: 32px; font-weight: 900; color: #fff; line-height: 1.1; letter-spacing: -.5px; }
+  .hero-email { font-size: 14px; color: rgba(255,255,255,.45); margin-top: 6px; }
+  .hero-badges { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .badge-stat { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 8px 18px; text-align: center; backdrop-filter: blur(8px); }
+  .badge-stat-val { font-size: 22px; font-weight: 700; color: #fff; display: block; line-height: 1; }
+  .badge-stat-lbl { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 3px; display: block; }
+  .btn-edit { margin-inline-start: auto; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); color: rgba(255,255,255,.8); font-family: "Tajawal", sans-serif; font-size: 13px; font-weight: 500; padding: 9px 22px; border-radius: 99px; text-decoration: none; transition: all .2s; white-space: nowrap; }
+  .btn-edit:hover { background: rgba(255,255,255,.14); color: #fff; }
+
+  /* ══ MAIN LAYOUT ══ */
+  .main-wrap { max-width: 1060px; margin: -44px auto 0; padding: 0 20px 80px; position: relative; z-index: 10; }
+
+  /* ══ TABS ══ */
+  .tab-bar { display: flex; gap: 4px; background: var(--card); border-radius: 16px; padding: 6px; box-shadow: 0 2px 24px rgba(15,17,23,.07); margin-bottom: 28px; border: 1px solid var(--border); }
+  .tab-btn { flex: 1; background: transparent; border: none; font-family: "Tajawal", sans-serif; font-size: 14px; font-weight: 600; color: var(--muted); padding: 10px 8px; border-radius: 10px; cursor: pointer; transition: all .22s; display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .tab-btn.active { background: var(--ink); color: #fff; box-shadow: 0 2px 12px rgba(15,17,23,.18); }
+  .tab-btn i { font-size: 13px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ══ SECTION HEADER ══ */
+  .sec-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .sec-header h3 { font-size: 18px; font-weight: 700; color: var(--ink); }
+  .sec-pill { background: var(--accent-lt); color: var(--accent); font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+
+  /* ══ PLACE CARDS ══ */
+  .places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .place-card { background: var(--card); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; text-decoration: none; color: inherit; transition: transform .22s, box-shadow .22s; display: block; }
+  .place-card:hover { transform: translateY(-4px); box-shadow: 0 8px 48px rgba(15,17,23,.12); color: inherit; }
+  .place-card-img { width: 100%; height: 160px; object-fit: cover; display: block; }
+  .place-card-body { padding: 16px; }
+  .place-card-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .place-card-loc { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+
+  /* ══ RATING CARDS ══ */
+  .rating-card { background: var(--card); border-radius: 16px; border: 1px solid var(--border); padding: 16px 20px; display: flex; align-items: center; gap: 16px; margin-bottom: 14px; transition: box-shadow .2s; text-decoration: none; color: inherit; }
+  .rating-card:hover { box-shadow: 0 2px 24px rgba(15,17,23,.07); color: inherit; }
+  .rating-card-img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+  .rating-card-info { flex: 1; min-width: 0; }
+  .rating-card-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rating-card-loc { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .stars { display: flex; gap: 3px; }
+  .star-filled { color: var(--accent-2); font-size: 14px; }
+  .star-empty  { color: #D8D6CE; font-size: 14px; }
+  .rating-badge { background: var(--accent-2lt); color: var(--accent-2); font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 10px; white-space: nowrap; font-family: "IBM Plex Mono", monospace; }
+
+  /* ══ INFO TABLE ══ */
+  .info-card { background: var(--card); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; }
+  .info-row { display: flex; align-items: center; padding: 18px 24px; gap: 20px; border-bottom: 1px solid var(--border); }
+  .info-row:last-child { border-bottom: none; }
+  .info-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--accent); flex-shrink: 0; }
+  .info-label { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .info-val { font-size: 15px; font-weight: 600; }
+
+  /* ══ EMPTY STATE ══ */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state i { font-size: 40px; opacity: .3; margin-bottom: 16px; display: block; }
+  .empty-state p { font-size: 15px; margin-bottom: 16px; }
+
+  @media (max-width: 600px) {
+    .hero-inner { flex-direction: column; text-align: center; }
+    .btn-edit { margin: 0 auto; }
+    .hero-badges { justify-content: center; }
+    .places-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-inner">
+    <div class="avatar-ring fade-up">
+      <img src="https://ui-avatars.com/api/?name={{ user.full_name|urlencode }}&background=1A6B5A&color=fff&size=200" alt="{{ user.full_name }}">
+    </div>
+    <div class="fade-up fade-up-1">
+      <div class="hero-name">{{ user.full_name }}</div>
+      {% if user.username %}<div class="hero-email" style="color:rgba(255,255,255,.6);font-size:13px;"><i class="fa-solid fa-at" style="margin-inline-end:4px;"></i>{{ user.username }}</div>{% endif %}
+      <div class="hero-email"><i class="fa-solid fa-envelope" style="margin-inline-end:4px;"></i> {{ user.email }}</div>
+      <div class="hero-badges">
+        <div class="badge-stat">
+          <span class="badge-stat-val">{{ favorites.count }}</span>
+          <span class="badge-stat-lbl" data-i18n="profile.stat.fav">مفضلة</span>
+        </div>
+        <div class="badge-stat">
+          <span class="badge-stat-val">{{ ratings.count }}</span>
+          <span class="badge-stat-lbl" data-i18n="profile.stat.rat">تقييمات</span>
+        </div>
+        <div class="badge-stat">
+          <span class="badge-stat-val">{{ user.account_creation_date|date:"Y" }}</span>
+          <span class="badge-stat-lbl" data-i18n="profile.stat.since">عضو منذ</span>
+        </div>
+      </div>
+    </div>
+    <a href="{% url 'edit_profile' %}" class="btn-edit fade-up fade-up-2">
+      <i class="fa-solid fa-user-pen" style="margin-left:5px;"></i> تعديل الحساب
+    </a>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main-wrap">
+
+  <!-- TAB BAR -->
+  <div class="tab-bar fade-up fade-up-3">
+    <button class="tab-btn active" onclick="switchTab('fav', this)">
+      <i class="fa-solid fa-heart"></i> <span data-i18n="profile.tab.fav">المفضلة</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('ratings', this)">
+      <i class="fa-solid fa-star"></i> <span data-i18n="profile.tab.rat">تقييماتي</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('added', this)">
+      <i class="fa-solid fa-map-location-dot"></i> <span data-i18n="profile.tab.added">أضفتها</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('info', this)">
+      <i class="fa-solid fa-user"></i> <span data-i18n="profile.tab.info">معلوماتي</span>
+    </button>
+  </div>
+
+  <!-- ══ TAB: FAVORITES ══ -->
+  <div class="tab-panel active" id="tab-fav">
+    <div class="sec-header">
+      <h3 data-i18n="profile.fav.ttl">الأماكن المفضلة</h3>
+      <span class="sec-pill">{{ favorites.count }}</span>
+    </div>
+    <div class="places-grid">
+      {% for fav in favorites %}
+      <a href="{% url 'place_detail' fav.place.id %}" class="place-card">
+        <img class="place-card-img"
+             src="{{ fav.place.image_url|default:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=600&q=80' }}"
+             alt="{{ fav.place.name }}">
+        <div class="place-card-body">
+          <div class="place-card-name">{{ fav.place.name }}</div>
+          <div class="place-card-loc">
+            <i class="fa-solid fa-location-dot"></i>
+            {{ fav.place.city }}{% if fav.place.city and fav.place.country %}، {% endif %}{{ fav.place.country }}
+          </div>
+        </div>
+      </a>
+      {% empty %}
+      <div class="empty-state" style="grid-column:1/-1">
+        <i class="fa-regular fa-heart"></i>
+        <p data-i18n="profile.empty.fav">لم تُضف أي أماكن للمفضلة بعد.</p>
+        <a href="{% url 'home' %}" style="display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 20px;background:var(--accent);color:#fff;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none;" data-i18n="profile.discover">اكتشف الأماكن</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ══ TAB: ADDED PLACES ══ -->
+  <div class="tab-panel" id="tab-added">
+    <div class="sec-header">
+      <h3 data-i18n="profile.added.ttl">الأماكن التي أضفتها</h3>
+      <span class="sec-pill">{{ added_places.count }}</span>
+    </div>
+    <div style="margin-bottom:20px;">
+      <a href="{% url 'add_place' %}" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 20px;background:var(--accent);color:#fff;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none;transition:.2s;" onmouseover="this.style.background='#155a4b'" onmouseout="this.style.background='var(--accent)'">
+        <i class="fa-solid fa-plus"></i> <span data-i18n="nav.add_place">إضافة مكان جديد</span>
+      </a>
+    </div>
+    <div class="places-grid">
+      {% for place in added_places %}
+      <a href="{% url 'place_detail' place.id %}" class="place-card">
+        <img class="place-card-img"
+             src="{{ place.image_url|default:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=600&q=80' }}"
+             alt="{{ place.name }}">
+        <div class="place-card-body">
+          <div class="place-card-name">{{ place.name }}</div>
+          <div class="place-card-loc">
+            <i class="fa-solid fa-location-dot" style="color:var(--accent);font-size:10px;"></i>
+            {{ place.city }}{% if place.city and place.country %}، {% endif %}{{ place.country }}
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+            <span style="font-size:12px;font-weight:700;color:var(--accent-2);display:flex;align-items:center;gap:4px;font-family:'IBM Plex Mono',monospace;">
+              <i class="fa-solid fa-star"></i>
+              {% if place.rating %}{{ place.rating }}{% else %}—{% endif %}
+            </span>
+            <span style="font-size:11px;color:var(--muted);">{{ place.date_added|date:"d/m/Y" }}</span>
+          </div>
+        </div>
+      </a>
+      {% empty %}
+      <div class="empty-state" style="grid-column:1/-1">
+        <i class="fa-solid fa-map-location-dot"></i>
+        <p data-i18n="profile.empty.added">لم تُضف أي أماكن بعد. ساهم في تعزيز قاعدة البيانات!</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ══ TAB: RATINGS ══ -->
+  <div class="tab-panel" id="tab-ratings">
+    <div class="sec-header">
+      <h3 data-i18n="profile.rat.ttl">الأماكن التي قيّمتها</h3>
+      <span class="sec-pill">{{ ratings.count }}</span>
+    </div>
+    {% for rating in ratings %}
+    <a href="{% url 'place_detail' rating.place.id %}" class="rating-card">
+      <img class="rating-card-img"
+           src="{{ rating.place.image_url|default:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=200&q=80' }}"
+           alt="{{ rating.place.name }}">
+      <div class="rating-card-info">
+        <div class="rating-card-name">{{ rating.place.name }}</div>
+        <div class="rating-card-loc"><i class="fa-solid fa-location-dot" style="color:var(--accent);margin-inline-end:4px;"></i>{{ rating.place.city }}{% if rating.place.city and rating.place.country %}، {% endif %}{{ rating.place.country }}</div>
+        <div class="stars">
+          {% for i in "12345" %}
+            {% if forloop.counter <= rating.rating %}<i class="fa-solid fa-star star-filled"></i>
+            {% else %}<i class="fa-regular fa-star star-empty"></i>{% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      <div class="rating-badge">{{ rating.rating }} / 5</div>
+    </a>
+    {% empty %}
+    <div class="empty-state">
+      <i class="fa-regular fa-star"></i>
+      <p data-i18n="profile.empty.rat">لم تُقيّم أي أماكن بعد.</p>
+      <a href="{% url 'home' %}" style="display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 20px;background:var(--accent);color:#fff;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none;" data-i18n="profile.start">ابدأ التقييم</a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ══ TAB: INFO ══ -->
+  <div class="tab-panel" id="tab-info">
+    <div class="sec-header">
+      <h3 data-i18n="profile.info.ttl">معلومات الحساب</h3>
+    </div>
+    <div class="info-card">
+      <div class="info-row">
+        <div class="info-icon"><i class="fa-solid fa-user"></i></div>
+        <div>
+          <div class="info-label" data-i18n="profile.lbl.user">الاسم الكامل</div>
+          <div class="info-val">{{ user.full_name }}</div>
+        </div>
+      </div>
+      {% if user.username %}
+      <div class="info-row">
+        <div class="info-icon"><i class="fa-solid fa-at"></i></div>
+        <div>
+          <div class="info-label" data-i18n="profile.lbl.username">اسم المستخدم</div>
+          <div class="info-val" style="direction:ltr;text-align:right;">@{{ user.username }}</div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="info-row">
+        <div class="info-icon"><i class="fa-solid fa-envelope"></i></div>
+        <div>
+          <div class="info-label" data-i18n="profile.lbl.email">البريد الإلكتروني</div>
+          <div class="info-val">{{ user.email }}</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon"><i class="fa-solid fa-calendar"></i></div>
+        <div>
+          <div class="info-label" data-i18n="profile.lbl.joined">تاريخ الانضمام</div>
+          <div class="info-val">{{ user.account_creation_date|date:"d F Y" }}</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon"><i class="fa-solid fa-heart"></i></div>
+        <div>
+          <div class="info-label" data-i18n="profile.lbl.favs">إجمالي المفضلة</div>
+          <div class="info-val">{{ favorites.count }} مكان</div>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-icon"><i class="fa-solid fa-star"></i></div>
+        <div>
+          <div class="info-label" data-i18n="profile.lbl.rats">إجمالي التقييمات</div>
+          <div class="info-val">{{ ratings.count }} تقييم</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+{% endblock %}

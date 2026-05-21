@@ -1,0 +1,235 @@
+{% extends "recommendation/base.html" %}
+{% block title %}نتائج البحث – {{ query }} | سياحة ذكية{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ══ HERO ══ */
+  .hero {
+    height: 340px; position: relative;
+    background: url("https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=2021&auto=format&fit=crop") center/cover no-repeat;
+    display: flex; align-items: flex-end;
+  }
+  .hero-grid-overlay {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px; z-index: 1;
+  }
+  .hero-gradient {
+    position: absolute; inset: 0;
+    background: linear-gradient(170deg, rgba(15,17,23,.3) 0%, rgba(26,107,90,.2) 50%, rgba(15,17,23,.92) 100%);
+    z-index: 2;
+  }
+  .hero-content { position: relative; z-index: 3; width: 100%; padding: 0 5% 44px; }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent); color: #fff; padding: 5px 14px; border-radius: 99px;
+    font-size: 12px; font-weight: 700; letter-spacing: .4px; margin-bottom: 12px;
+  }
+  .hero-title { font-size: 38px; font-weight: 900; color: #fff; line-height: 1.1; letter-spacing: -1px; margin-bottom: 24px; }
+  .hero-title span { color: var(--accent); font-style: italic; }
+
+  /* ══ FLOATING SEARCH ══ */
+  .search-wrap { max-width: 1200px; margin: -30px auto 0; padding: 0 24px; position: relative; z-index: 10; }
+  .search-box { background: var(--card); border-radius: 18px; padding: 20px 28px; border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(15,17,23,.12); max-width: 720px; }
+  .search-group { display: flex; background: var(--surface); border-radius: 12px; padding: 4px; border: 1.5px solid var(--border); transition: border-color .2s, box-shadow .2s; }
+  .search-group:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(26,107,90,.1); background: var(--card); }
+  .search-group input { flex: 1; border: none; background: transparent; padding: 11px 16px; font-size: 14px; font-family: "Tajawal", sans-serif; color: var(--ink); outline: none; }
+  .search-group input::placeholder { color: var(--muted); }
+  .search-group button { background: var(--ink); color: #fff; border: none; padding: 0 24px; border-radius: 9px; font-family: "Tajawal", sans-serif; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: background .2s; }
+  .search-group button:hover { background: var(--accent); }
+
+  /* ══ PAGE BODY ══ */
+  .page-body { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* ══ SORT BAR ══ */
+  .sort-bar { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 22px; display: flex; align-items: center; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  .sort-label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .5px; white-space: nowrap; }
+  .sort-options { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sort-btn { text-decoration: none; padding: 6px 16px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 13px; font-weight: 600; font-family: "Tajawal", sans-serif; transition: .2s; }
+  .sort-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .sort-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .results-count { margin-inline-start: auto; font-size: 12px; color: var(--muted); font-family: "IBM Plex Mono", monospace; }
+  /* ══ SEARCH TYPE TABS (results page) ══ */
+  .rtype-wrap { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .rtype-label { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .4px; white-space: nowrap; }
+  .rtype-tabs { display: flex; gap: 3px; background: var(--surface); border-radius: 10px; padding: 3px; border: 1.5px solid var(--border); }
+  .rtype-tab { padding: 5px 14px; border-radius: 7px; border: none; background: transparent; font-family: "Tajawal", sans-serif; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all .18s; white-space: nowrap; outline: none; }
+  .rtype-tab:hover { color: var(--ink); background: rgba(15,17,23,.04); }
+  .rtype-tab.active { background: var(--card); color: var(--ink); box-shadow: 0 1px 6px rgba(15,17,23,.09); }
+
+  /* ══ RESULT CARDS ══ */
+  .result-card { background: var(--card); border-radius: 18px; overflow: hidden; border: 1px solid var(--border); display: flex; margin-bottom: 20px; transition: transform .3s cubic-bezier(.175,.885,.32,1.275), border-color .2s, box-shadow .2s; }
+  .result-card:hover { transform: translateY(-5px); border-color: var(--accent); box-shadow: 0 16px 40px rgba(26,107,90,.1); }
+  .result-img-wrap { position: relative; width: 260px; min-width: 260px; overflow: hidden; }
+  .result-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+  .result-card:hover .result-img-wrap img { transform: scale(1.07); }
+  .result-cat-badge { position: absolute; top: 12px; right: 12px; background: rgba(15,17,23,.75); backdrop-filter: blur(6px); color: #fff; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+  .result-body { padding: 24px 28px; flex: 1; display: flex; flex-direction: column; }
+  .result-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .score-badge { display: inline-flex; align-items: center; gap: 5px; background: var(--accent-lt); color: var(--accent); border: 1px solid rgba(26,107,90,.2); padding: 4px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; font-family: "IBM Plex Mono", monospace; margin-bottom: 8px; }
+  .result-name { font-size: 20px; font-weight: 900; color: var(--ink); letter-spacing: -.4px; margin-bottom: 5px; }
+  .result-loc { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .result-loc i { color: var(--accent); font-size: 11px; }
+  .result-rating { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 700; color: var(--accent-2); font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+  .result-desc { font-size: 14px; color: var(--ink-soft); line-height: 1.8; margin: 12px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex-grow: 1; }
+  .result-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border); margin-top: auto; }
+  .weather-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border); padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--ink-soft); font-family: "IBM Plex Mono", monospace; }
+  .weather-chip i { color: var(--accent-2); }
+  .btn-detail { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 22px; background: var(--ink); color: #fff; border-radius: 10px; font-family: "Tajawal", sans-serif; font-size: 13px; font-weight: 700; text-decoration: none; transition: background .2s, transform .15s; border: none; cursor: pointer; }
+  .btn-detail:hover { background: var(--accent); transform: translateY(-1px); color: #fff; }
+  .btn-detail-disabled { background: var(--surface); color: var(--muted); border: 1px solid var(--border); cursor: not-allowed; }
+  .btn-detail-disabled:hover { background: var(--surface); color: var(--muted); transform: none; }
+
+  /* ══ EMPTY STATE ══ */
+  .empty-state { text-align: center; padding: 80px 24px; background: var(--card); border-radius: 20px; border: 1px solid var(--border); }
+  .empty-state i { font-size: 44px; color: var(--border); margin-bottom: 20px; display: block; }
+  .empty-state h4 { font-size: 20px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+  .btn-home-link { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 28px; background: var(--ink); color: #fff; border-radius: 12px; font-family: "Tajawal", sans-serif; font-size: 14px; font-weight: 700; text-decoration: none; transition: background .2s; }
+  .btn-home-link:hover { background: var(--accent); color: #fff; }
+
+  @media (max-width: 768px) {
+    .hero { height: 280px; }
+    .hero-title { font-size: 26px; }
+    .result-card { flex-direction: column; }
+    .result-img-wrap { width: 100%; min-width: unset; height: 200px; }
+    .result-body { padding: 18px; }
+    .sort-bar { gap: 10px; }
+    .results-count { margin-inline-start: 0; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ══ HERO ══ -->
+<div class="hero">
+  <div class="hero-grid-overlay"></div>
+  <div class="hero-gradient"></div>
+  <div class="hero-content fu fu1">
+    <span class="hero-tag">
+      <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="results.tag">نتائج البحث</span>
+    </span>
+    <h1 class="hero-title"><span data-i18n="results.ttl-prefix">نتائج البحث عن:</span> <span>"{{ query }}"</span></h1>
+  </div>
+</div>
+
+<!-- ══ FLOATING SEARCH ══ -->
+<div class="search-wrap fu fu2">
+  <div class="search-box">
+    <form method="get" action="{% url 'search' %}">
+      <div class="search-group">
+        <button type="submit">
+          <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="results.btn">بحث</span>
+        </button>
+        <input type="text" name="query" data-i18n-ph="results.ph" placeholder="ابحث عن وجهة أخرى..." value="{{ query }}">
+      </div>
+      <div class="rtype-wrap">
+        <span class="rtype-label"><i class="fa-solid fa-filter"></i> <span data-i18n="search.type.label">نوع البحث</span></span>
+        <div class="rtype-tabs">
+          <button type="button" class="rtype-tab {% if search_type == 'all' or not search_type %}active{% endif %}" data-val="all" onclick="setSearchType(this)"><span data-i18n="search.type.all">كل الحقول</span></button>
+          <button type="button" class="rtype-tab {% if search_type == 'name' %}active{% endif %}" data-val="name" onclick="setSearchType(this)"><span data-i18n="search.type.name">الاسم</span></button>
+          <button type="button" class="rtype-tab {% if search_type == 'description' %}active{% endif %}" data-val="description" onclick="setSearchType(this)"><span data-i18n="search.type.desc">الوصف</span></button>
+          <button type="button" class="rtype-tab {% if search_type == 'category' %}active{% endif %}" data-val="category" onclick="setSearchType(this)"><span data-i18n="search.type.cat">الفئة</span></button>
+        </div>
+        <input type="hidden" name="search_type" id="searchTypeHidden" value="{{ search_type|default:'all' }}">
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ PAGE BODY ══ -->
+<div class="page-body">
+
+  <!-- Sort Bar -->
+  <div class="sort-bar fu fu2">
+    <span class="sort-label"><i class="fa-solid fa-sliders"></i> <span data-i18n="results.sort">ترتيب حسب</span></span>
+    <div class="sort-options">
+      <a href="?query={{ query|urlencode }}&sort=similarity&search_type={{ search_type }}" class="sort-btn {% if request.GET.sort == 'similarity' or not request.GET.sort %}active{% endif %}" data-i18n="sort.sim">الأكثر تشابهاً</a>
+      <a href="?query={{ query|urlencode }}&sort=rating&search_type={{ search_type }}"     class="sort-btn {% if request.GET.sort == 'rating' %}active{% endif %}" data-i18n="sort.rating">الأعلى تقييماً</a>
+      <a href="?query={{ query|urlencode }}&sort=newest&search_type={{ search_type }}"     class="sort-btn {% if request.GET.sort == 'newest' %}active{% endif %}" data-i18n="sort.newest">الأحدث إضافاً</a>
+      <a href="?query={{ query|urlencode }}&sort=popular&search_type={{ search_type }}"    class="sort-btn {% if request.GET.sort == 'popular' %}active{% endif %}" data-i18n="sort.popular">الأكثر زيارة</a>
+    </div>
+    <span class="results-count">
+      {{ results|length }} <span class="bi-ar">نتيجة</span><span class="bi-en" style="display:none;">results</span>
+    </span>
+  </div>
+
+  <!-- Results -->
+  {% if not results %}
+  <div class="empty-state fu fu3">
+    <i class="fa-solid fa-compass"></i>
+    <h4 data-i18n="no.ttl">لم نجد نتائج تطابق بحثك</h4>
+    <p data-i18n="no.sub">جرّب كلمات مختلفة أو استعرض وجهاتنا المقترحة</p>
+    <a href="{% url 'home' %}" class="btn-home-link">
+      <i class="fa-solid fa-house"></i> <span data-i18n="no.home">العودة للرئيسية</span>
+    </a>
+  </div>
+  {% endif %}
+
+  {% for r in results %}
+  <div class="result-card fu" style="animation-delay: {{ forloop.counter0 }}0ms;">
+    <div class="result-img-wrap">
+      <img src="{{ r.image_url|default:'https://images.unsplash.com/photo-1501785888041-af3ef285b470' }}" alt="{{ r.name }}" loading="lazy">
+      <span class="result-cat-badge">{{ r.category }}</span>
+    </div>
+    <div class="result-body">
+      <div>
+        {% if search_type == 'all' or not search_type %}
+        <span class="score-badge">
+          <i class="fa-solid fa-bullseye"></i> <span data-i18n="results.match">تطابق</span>: {{ r.score|floatformat:"1" }}%
+        </span>
+        {% else %}
+        <span class="score-badge" style="background:var(--accent-2lt);color:var(--accent-2);border-color:rgba(201,125,46,.2);">
+          <i class="fa-solid fa-check-circle"></i> <span class="bi-ar">نتيجة مباشرة</span><span class="bi-en" style="display:none;">Direct Match</span>
+        </span>
+        {% endif %}
+      </div>
+      <div class="result-top">
+        <div>
+          <div class="result-name">{{ r.name }}</div>
+          <div class="result-loc">
+            <i class="fa-solid fa-location-dot"></i>
+            {{ r.city }}{% if r.city and r.country %}، {% endif %}{{ r.country }}
+          </div>
+        </div>
+        <div class="result-rating">
+          {% if r.rating %}<i class="fa-solid fa-star"></i> {{ r.rating }}{% else %}<span style="color:var(--muted);font-size:13px;"><i class="fa-regular fa-star"></i> —</span>{% endif %}
+        </div>
+      </div>
+
+      <p class="result-desc bi-ar">{{ r.description_ar }}</p>
+      <p class="result-desc bi-en" style="display:none;">{{ r.description_en }}</p>
+
+      <div class="result-footer">
+        {% if r.weather %}
+        <div class="weather-chip">
+          <i class="fa-solid fa-temperature-half"></i>
+          {{ r.weather.temperature }}°C
+        </div>
+        {% else %}
+        <span></span>
+        {% endif %}
+        {% if r.place_id %}
+        <a href="{% url 'place_detail' r.place_id %}" class="btn-detail">
+          <span data-i18n="results.view">عرض التفاصيل</span> <i class="fa-solid fa-chevron-left"></i>
+        </a>
+        {% else %}
+        <button class="btn-detail btn-detail-disabled" disabled data-i18n="results.unavail">التفاصيل غير متوفرة</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setSearchType(btn) {
+  document.querySelectorAll('.rtype-tab').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById('searchTypeHidden').value = btn.dataset.val;
+}
+</script>
+{% endblock %}
